@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A111F">
+<title>Счет матча онлайн</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{--bg:#0A111F;--card:#121B30;--line:#243152;--tx:#F4F7FF;--mut:#9AA6C0;--a:#2B4BA0;--b:#F0407F;--gold:#F2B91A}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'Golos Text',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px}
+.wrap{width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top img{height:44px;width:auto;background:#fff;border-radius:10px;padding:3px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut)}
+.live .dot{background:#34D17A;animation:pl 1.4s ease-in-out infinite}
+.end .dot{background:var(--gold)}
+@keyframes pl{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+@media (prefers-reduced-motion:reduce){.live .dot{animation:none}}
+.board{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:0}
+.row+.row{border-top:1px solid var(--line)}
+.nm{padding:18px 16px;font-family:'Oswald',sans-serif;font-weight:600;font-size:clamp(22px,7vw,32px);letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere;display:flex;align-items:center;gap:10px}
+.srv{width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px rgba(242,185,26,.7);flex:none;opacity:0}
+.srv.on{opacity:1}
+.sets{width:64px;text-align:center;font-family:'Oswald',sans-serif;font-weight:600;font-size:34px;color:#C9D4F5;background:rgba(255,255,255,.05);align-self:stretch;display:flex;align-items:center;justify-content:center}
+.pts{width:104px;text-align:center;font-family:'Oswald',sans-serif;font-weight:700;font-size:64px;line-height:1;align-self:stretch;display:flex;align-items:center;justify-content:center;transition:transform .25s}
+.pts.bump{animation:bump .5s ease}
+@keyframes bump{40%{transform:scale(1.18)}}
+.row.a .pts{background:var(--a)}.row.b .pts{background:var(--b)}
+.cap{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;padding:0 4px}
+.hist{display:flex;flex-wrap:wrap;gap:8px}
+.hist span{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;letter-spacing:.04em}
+.msg{color:var(--mut);font-size:14px;text-align:center;padding:6px 8px}
+.win{color:var(--gold)}
+h1{font-size:15px;margin:0;color:var(--mut);font-weight:500;letter-spacing:.04em}
+
+.tvb{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:999px;padding:8px 14px;font:600 13px 'Golos Text',sans-serif;letter-spacing:.06em;cursor:pointer;text-transform:uppercase}
+body.tv{justify-content:center;padding:2vh 3vw}
+body.tv .wrap{max-width:none;height:96vh;justify-content:center;gap:2.2vh}
+body.tv .top img{height:9vh}
+body.tv .chip{font-size:2.2vh;padding:1.2vh 2.4vh}
+body.tv h1{font-size:3vh}
+body.tv .nm{font-size:min(11vh,8vw);padding:3vh 3vw}
+body.tv .srv{width:3vh;height:3vh}
+body.tv .sets{width:14vw;font-size:min(14vh,9vw)}
+body.tv .pts{width:24vw;font-size:min(17vh,13vw)}
+body.tv .pts{line-height:1}
+body.tv .cap{font-size:2vh}
+body.tv .hist span{font-size:3vh;padding:1.2vh 2.4vh}
+body.tv .msg{font-size:2.4vh}
+body.tv .board{border-radius:3vh}
+body.tv .tvb{display:none}
+
+/* режим наложения на трансляцию (OBS и подобные): прозрачный фон, компактная плашка */
+body.ov{background:transparent;min-height:0;padding:16px;align-items:flex-start;justify-content:flex-start}
+body.ov .wrap{max-width:none;width:auto;gap:8px}
+body.ov .top,body.ov h1,body.ov .cap,body.ov .hist,body.ov .msg{display:none}
+body.ov .board{width:460px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.45);zoom:var(--zs,1)}
+body.ov .nm{font-size:26px;padding:10px 14px}
+body.ov .srv{width:10px;height:10px}
+body.ov .sets{width:48px;font-size:26px}
+body.ov .pts{width:76px;font-size:44px}
+body.ov .row.a .pts,body.ov .row.b .pts{transition:background .3s}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><img src="assets/logo-6x6.png" alt="6х6 волейбольный клуб"><span style="display:flex;gap:8px;align-items:center"><button class="tvb" id="tvBtn" type="button">На весь экран</button><span class="chip" id="chip"><i class="dot"></i><span id="chipT">Загрузка</span></span></span></div>
+  <h1 id="ttl">Счет матча онлайн</h1>
+  <section class="board" id="board" aria-live="polite">
+    <div class="row a"><div class="nm"><i class="srv" id="sA"></i><span id="nA">—</span></div><div class="sets" id="wA">0</div><div class="pts" id="pA">0</div></div>
+    <div class="row b"><div class="nm"><i class="srv" id="sB"></i><span id="nB">—</span></div><div class="sets" id="wB">0</div><div class="pts" id="pB">0</div></div>
+  </section>
+  <div class="cap"><span id="setNo">Сет</span><span>слева: сеты, справа: очки</span></div>
+  <div class="hist" id="hist"></div>
+  <p class="msg" id="msg"></p>
+</main>
+<script>
+(function(){
+  'use strict';
+  var Q = new URLSearchParams(location.search), U = Q.get('u') || '', K = Q.get('k') || '', ID = Q.get('id') || '';
+  function $(i){ return document.getElementById(i); }
+  var okUrl = /^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(U);
+  var last = {a:-1,b:-1}, busy = false, fails = 0;
+  function need(bo){ return bo===0 ? Infinity : Math.ceil(bo/2); }
+  function state(m){
+    var st = {done:[], cur:[0,0], won:[0,0], serve:null}, bo = (m.cfg && m.cfg.bestOf) || 0;
+    (m.events || []).forEach(function(e){
+      if(e.k==='p'){ st.cur[e.team]++; st.serve = e.team; }
+      else if(e.k==='m'){ if(st.cur[e.team]>0) st.cur[e.team]--; }
+      else if(e.k==='v'){ st.serve = e.team; }
+      else if(e.k==='e'){ var a = st.cur[0], b = st.cur[1]; if(a!==b) st.won[a>b?0:1]++; st.done.push([a,b]); st.cur = [0,0]; st.serve = null; }
+    });
+    st.bo = bo; st.over = st.won[0]>=need(bo) || st.won[1]>=need(bo);
+    return st;
+  }
+  function chip(cls, txt){ $('chip').className = 'chip '+cls; $('chipT').textContent = txt; }
+  function bump(el){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  function draw(m, u){
+    var st = state(m), n = (m.teams || []).map(function(t){ return t.name || ''; });
+    $('nA').textContent = n[0] || 'Команда 1'; $('nB').textContent = n[1] || 'Команда 2';
+    document.title = (n[0]||'')+' '+st.cur[0]+':'+st.cur[1]+' · '+(n[1]||'');
+    $('ttl').textContent = (n[0]||'')+' — '+(n[1]||'');
+    var shown = st.cur, doneLast = st.done.length ? st.done[st.done.length-1] : null;
+    if(st.over && st.cur[0]===0 && st.cur[1]===0 && doneLast) shown = doneLast;
+    $('pA').textContent = shown[0]; $('pB').textContent = shown[1]; $('wA').textContent = st.won[0]; $('wB').textContent = st.won[1];
+    if(last.a>=0 && shown[0]!==last.a) bump($('pA')); if(last.b>=0 && shown[1]!==last.b) bump($('pB'));
+    last = {a:shown[0], b:shown[1]};
+    $('sA').className = 'srv'+(!st.over && st.serve===0 ? ' on' : ''); $('sB').className = 'srv'+(!st.over && st.serve===1 ? ' on' : '');
+    $('setNo').textContent = st.over ? 'Матч завершен' : 'Сет '+(st.done.length+1)+(st.bo>1 ? ' из '+st.bo : '');
+    var h = $('hist'); h.textContent = '';
+    st.done.forEach(function(d,i){ var s = document.createElement('span'); s.textContent = 'Сет '+(i+1)+'   '+d[0]+':'+d[1]; h.appendChild(s); });
+    var age = Date.now()-u;
+    if(st.over){ chip('end', 'Матч завершен'); var w = st.won[0]>st.won[1] ? 0 : 1; $('msg').innerHTML = ''; var sp = document.createElement('span'); sp.className = 'win'; sp.textContent = 'Победа: '+n[w]; $('msg').appendChild(sp); }
+    else if(age<5*60000){ chip('live', 'Идет игра'); $('msg').textContent = 'Счет обновляется сам, страницу перезагружать не нужно.'; }
+    else { chip('', 'Пауза'); $('msg').textContent = 'Данные не обновлялись '+Math.round(age/60000)+' мин: возможно, перерыв или нет связи в зале.'; }
+  }
+  function tick(){
+    if(busy) return; busy = true;
+    var url = U+'?key='+encodeURIComponent(K)+'&op=live'+(ID ? '&id='+encodeURIComponent(ID) : '')+'&_='+Date.now();
+    fetch(url).then(function(r){ return r.json(); }).then(function(j){
+      if(!j || j.ok!==true) throw new Error(j && j.err || 'bad');
+      fails = 0; draw(JSON.parse(j.data), Number(j.u)||0);
+    }).catch(function(err){
+      fails++;
+      var e = String(err && err.message);
+      if(e==='key') { chip('', 'Нет доступа'); $('msg').textContent = 'Неверная ссылка: попросите организатора прислать новую.'; }
+      else if(e==='notfound' || e==='nolive') { chip('', 'Матча нет'); $('msg').textContent = 'Пока нет идущего матча. Страница сама обновится, когда он начнется.'; }
+      else if(fails>=2){ chip('', 'Нет связи'); $('msg').textContent = 'Не удается получить счет. Пробую снова.'; }
+    }).then(function(){ busy = false; });
+  }
+  function tv(on){ document.body.classList.toggle('tv', on); if(on){ try{ var el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el); }catch(e){} } }
+  $('tvBtn').addEventListener('click', function(){ tv(true); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') tv(false); });
+  document.addEventListener('fullscreenchange', function(){ if(!document.fullscreenElement) document.body.classList.remove('tv'); });
+  if(Q.get('tv')==='1') document.body.classList.add('tv');
+  if(Q.get('ov')==='1'){ document.body.classList.add('ov'); document.documentElement.style.background = 'transparent'; var zs = parseFloat(Q.get('s')); if(zs>0.3 && zs<4) document.body.style.setProperty('--zs', String(zs)); }
+  if(!okUrl || !K){ chip('', 'Нет ссылки'); $('msg').textContent = 'Откройте ссылку, которую прислал организатор.'; return; }
+  tick(); setInterval(tick, 5000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) tick(); });
+})();
+</script>
+</body>
+</html>

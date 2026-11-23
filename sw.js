@@ -1,5 +1,5 @@
 // Кэширует файлы приложения, чтобы оно открывалось в зале без интернета.
-const CACHE = 'tablo-v53';
+const CACHE = 'tablo-v59';
 const ASSETS = [
   "./",
   "index.html",

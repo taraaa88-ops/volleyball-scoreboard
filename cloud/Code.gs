@@ -8,6 +8,7 @@
  *  4) В приложении: «Облако игр» -> вставьте адрес и пароль.
  */
 var KEY = 'ЗАМЕНИТЕ_НА_СВОЙ_ПАРОЛЬ';
+var VIEW_KEY = 'ЗАМЕНИТЕ_НА_КЛЮЧ_ДЛЯ_ЗРИТЕЛЕЙ'; // отдельный ключ только для просмотра счета (ссылка для зрителей); сам по себе даёт доступ к одному идущему матчу и не даёт ничего записывать
 var SHEET = 'Games';
 var CHUNK = 40000;       // символов в одной ячейке
 var FIRST_DATA_COL = 6;  // A id, B updated, C title, D summary, E deleted, F... данные
@@ -34,6 +35,20 @@ function find_(s, id) {
 }
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  if (p.op === 'live') {
+    // страница зрителей: только чтение одного матча по отдельному ключу
+    if (!VIEW_KEY || VIEW_KEY.indexOf('ЗАМЕНИТЕ') === 0 || p.key !== VIEW_KEY) return out_({ ok: false, err: 'key' });
+    var sv = sheet_(), nn = sv.getLastRow();
+    if (nn < 2) return out_({ ok: false, err: 'notfound' });
+    var all = sv.getRange(2, 1, nn - 1, Math.max(sv.getLastColumn(), FIRST_DATA_COL)).getValues(), best = null;
+    all.forEach(function (r) {
+      if (!r[0] || r[4]) return;
+      if (p.id) { if (String(r[0]) === String(p.id)) best = r; }
+      else if (!best || Number(r[1]) > Number(best[1])) best = r;
+    });
+    if (!best) return out_({ ok: false, err: 'notfound' });
+    return out_({ ok: true, id: best[0], u: best[1], data: best.slice(FIRST_DATA_COL - 1).join('') });
+  }
   if (p.key !== KEY) return out_({ ok: false, err: 'key' });
   var s = sheet_();
   if (p.op === 'get') {

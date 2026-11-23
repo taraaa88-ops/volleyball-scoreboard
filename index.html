@@ -401,7 +401,16 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       <button type="button" class="btn small" data-th="dark" aria-pressed="false">Тёмная</button>
       <button type="button" class="btn small" data-th="light" aria-pressed="false">Светлая</button>
       <button type="button" class="btn small" data-th="club" aria-pressed="false">Клубная</button>
+      <button type="button" class="btn small" data-th="gta" aria-pressed="false">GTA 6</button>
     </div>
+    <h3 style="margin:14px 0 4px;font-size:16px">Афиша в стиле GTA 6</h3>
+    <div class="sw-row" style="flex-wrap:wrap">
+      <input id="pzTitle" class="field" maxlength="24" placeholder="Заголовок (VICE CITY)" style="flex:1 1 45%">
+      <input id="pzSub" class="field" maxlength="30" placeholder="Подзаголовок (VOLLEYBALL NIGHT)" style="flex:1 1 45%">
+      <input id="pzWhen" class="field" maxlength="40" placeholder="Когда: СРЕДА · 19:00" style="flex:1 1 45%">
+      <input id="pzWhere" class="field" maxlength="50" placeholder="Где: зал, адрес" style="flex:1 1 45%">
+    </div>
+    <button class="btn" id="pzBtn" type="button" style="margin-top:6px">Скачать афишу (PNG)</button>
     <h3 style="margin:14px 0 4px;font-size:16px">Цвета статистики игроков</h3>
     <div class="sw-row" id="hcRow">
       <label class="chk" style="gap:6px"><input type="color" id="hcAtk" aria-label="Цвет атаки"><span>Атака</span></label>
@@ -450,7 +459,34 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     <select id="anTeam" class="field" style="width:100%"></select>
     <div id="anOut"></div>
     <p class="note" id="anNote"></p>
+    <button class="btn" id="wkBtn" type="button">Скачать «Матчи недели» (PNG)</button>
     <p class="note">Данные берутся из текущей игры и архива матчей; при подключенном облаке можно добавить все игры оттуда (кнопка в карточке «Облако игр»).</p>
+  </section>
+
+  <section class="card" id="momCard" aria-label="Яркие моменты" hidden>
+    <h2>Яркие моменты <span class="muted" id="momCount"></span></h2>
+    <p class="note">Серии от 5 очков, камбэки, эйсы и блоки, выигранные сеты. Время считается по видео с учетом сдвига. Метки можно положить на таймлайн DaVinci, чтобы быстро нарезать ролики.</p>
+    <div id="momList"></div>
+    <div class="btns">
+      <button class="btn" id="momCopy" type="button">Скопировать список</button>
+      <button class="btn" id="momCsv" type="button">Скачать список (CSV)</button>
+      <button class="btn" id="momEdl" type="button">Скачать метки для DaVinci (EDL)</button>
+      <button class="btn" id="momTop" type="button">Скопировать топ-5 моментов для ролика</button>
+    </div>
+    <p class="note">В DaVinci: правая кнопка по таймлайну в медиапуле, Timelines, Import, Timeline Markers from EDL. Если ваш таймлайн начинается не с 00:00:00:00 (часто с 01:00:00:00), метки лягут со сдвигом на этот час: сдвиньте их вручную.</p>
+  </section>
+
+  <section class="card" id="mcCard" aria-label="Карточка матча" hidden>
+    <h2>Карточка матча</h2>
+    <canvas id="mcCv" style="width:100%;height:auto;border-radius:12px;display:block" role="img" aria-label="Карточка матча"></canvas>
+    <p class="note">Итог матча одной картинкой: счет по сетам, график хода матча с самой длинной серией, лучший игрок и главные факты. Для чата команды и соцсетей.</p>
+    <div class="row">
+      <button class="btn" id="mcBtnV" type="button">Скачать для телефона (1080×1350)</button>
+      <button class="btn" id="mcBtnH" type="button">Скачать широкую (1920×1080)</button>
+      <button class="btn" id="mcTxt" type="button">Скопировать текст для поста</button>
+      <button class="btn" id="rpBtn" type="button">Скопировать отчет тренеру</button>
+      <button class="btn" id="mvBtn" type="button" hidden>Скачать карточку лучшего игрока (1080×1350)</button>
+    </div>
   </section>
 
   <section class="card" id="plCard" aria-label="Игроки матча" hidden>
@@ -936,7 +972,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   var PLATE = [['#4A6FDA','#1F3C88'], ['#FF6B9C','#D8135B']];
   /* ---------- оформление команд и бегущая строка ---------- */
   var STK = 'tablo-style-v1', ST = {teams:{}, ticker:'', tkOn:true, theme:'dark', hc:{}};
-  try{ var so = JSON.parse(localStorage.getItem(STK) || 'null'); if(so && typeof so==='object'){ ST.teams = (so.teams && typeof so.teams==='object') ? so.teams : {}; ST.ticker = String(so.ticker||'').slice(0,600); ST.tkOn = so.tkOn!==false; ST.theme = ['dark','light','club'].indexOf(so.theme)>=0 ? so.theme : 'dark'; if(so.hc && typeof so.hc==='object'){ ['atk','blk','ace'].forEach(function(k){ if(/^#[0-9a-fA-F]{6}$/.test(String(so.hc[k]||''))) ST.hc[k] = so.hc[k]; }); } } }catch(e){}
+  try{ var so = JSON.parse(localStorage.getItem(STK) || 'null'); if(so && typeof so==='object'){ ST.teams = (so.teams && typeof so.teams==='object') ? so.teams : {}; ST.ticker = String(so.ticker||'').slice(0,600); ST.tkOn = so.tkOn!==false; ST.theme = ['dark','light','club','gta'].indexOf(so.theme)>=0 ? so.theme : 'dark'; if(so.hc && typeof so.hc==='object'){ ['atk','blk','ace'].forEach(function(k){ if(/^#[0-9a-fA-F]{6}$/.test(String(so.hc[k]||''))) ST.hc[k] = so.hc[k]; }); } } }catch(e){}
   function stSave(){ try{ localStorage.setItem(STK, JSON.stringify(ST)); }catch(e){} }
   function stKey(n){ return String(n||'').trim().toLowerCase(); }
   function stOf(n){ var k = stKey(n); return k && ST.teams.hasOwnProperty(k) ? ST.teams[k] : null; }
@@ -1010,7 +1046,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   var THEMES = {
     dark:  {bg:'rgba(10,16,30,0.92)', name:'#FFFFFF', dim:'#8C98B2', won:'rgba(255,255,255,0.10)', wonT:'#FFFFFF', line:'rgba(255,255,255,0.14)', serve:'#F6D32D', gold:false, strip:'rgba(10,16,30,0.92)', stripT:'#E4EAFB', bar:'#F2B91A'},
     light: {bg:'rgba(255,255,255,0.96)', name:'#14213D', dim:'#9AA5BD', won:'rgba(20,33,61,0.08)', wonT:'#14213D', line:'rgba(20,33,61,0.16)', serve:'#E0A400', gold:false, strip:'rgba(255,255,255,0.96)', stripT:'#14213D', bar:'#E0A400'},
-    club:  {bg:'#0A101E', name:'#FFFFFF', dim:'rgba(255,255,255,0.55)', won:'rgba(0,0,0,0.28)', wonT:'#FFFFFF', line:'rgba(255,255,255,0.18)', serve:'#FFE27A', gold:true, rows:true, strip:'#F2B91A', stripT:'#0A101E', bar:'#0A101E'}
+    club:  {bg:'#0A101E', name:'#FFFFFF', dim:'rgba(255,255,255,0.55)', won:'rgba(0,0,0,0.28)', wonT:'#FFFFFF', line:'rgba(255,255,255,0.18)', serve:'#FFE27A', gold:true, rows:true, strip:'#F2B91A', stripT:'#0A101E', bar:'#0A101E'},
+    gta:   {bg:'rgba(30,8,52,0.94)', name:'#FFFFFF', dim:'rgba(255,200,230,0.62)', won:'rgba(255,60,160,0.22)', wonT:'#FFFFFF', line:'rgba(255,120,200,0.45)', serve:'#3FF2FF', gold:false, rows:true, gta:true, strip:'#FF3CA0', stripT:'#2A0A3E', bar:'#FF9A3C'}
   };
   function themeOf(){ return THEMES[ST.theme] || THEMES.dark; }
   function stripText(){ return String((S.rs && S.rs.strip) || '').trim(); }
@@ -1064,7 +1101,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     var order = v.swap ? [1,0] : [0,1];
     for(var r=0;r<2;r++){
       var i=order[r], y=r*rowH, my=y+rowH/2;
-      if(th.rows){ c.fillStyle = lgrad(c,0,y,Wc,y,mixHex(TEAM_COL[i],0,0.5),mixHex(TEAM_COL[i],0,0.82)); c.fillRect(0,y,Wc,rowH); }
+      if(th.gta){ c.fillStyle = lgrad(c,0,y,Wc,y,'rgba(70,10,90,0.9)','rgba(30,8,52,0.6)'); c.fillRect(0,y,Wc,rowH); }
+      else if(th.rows){ c.fillStyle = lgrad(c,0,y,Wc,y,mixHex(TEAM_COL[i],0,0.5),mixHex(TEAM_COL[i],0,0.82)); c.fillRect(0,y,Wc,rowH); }
       c.fillStyle=TEAM_COL[i]; c.fillRect(0,y,5,rowH);
       if(v.serve===i){ c.fillStyle=th.serve; c.beginPath(); c.arc(5+(dotW-5)/2+1,my,6,0,Math.PI*2); c.fill(); }
       var fs=26; c.font='600 '+fs+'px '+FONT;
@@ -1080,7 +1118,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       c.fillStyle=th.won; c.fillRect(wx,y,wonW,rowH);
       c.fillStyle=th.wonT; c.font='700 30px '+FONT; c.textAlign='center'; c.fillText(String(v.won[i]), wx+wonW/2, my+1);
       var cx=wx+wonW;
-      c.fillStyle = th.gold ? lgrad(c,cx,y,cx,y+rowH,'#FFE27A','#F2B91A') : TEAM_COL[i]; c.fillRect(0+cx,y,curW,rowH);
+      c.fillStyle = th.gta ? lgrad(c,cx,y,cx,y+rowH,'#FF3CA0','#FF9A3C') : th.gold ? lgrad(c,cx,y,cx,y+rowH,'#FFE27A','#F2B91A') : TEAM_COL[i]; c.fillRect(0+cx,y,curW,rowH);
       var pop = (an>=0 && opts.team===i);
       if(pop){
         c.fillStyle='rgba(255,255,255,'+anv(AN.flash,opts.anim,opts.n||5)+')'; c.fillRect(cx,y,curW,rowH);
@@ -1089,6 +1127,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       c.fillStyle = th.gold ? '#0A101E' : '#FFFFFF'; c.font='700 '+Math.round(38*(pop ? anv(AN.scale,opts.anim,opts.n||5) : 1))+'px '+FONT; c.textAlign='center'; c.fillText(String(v.cur[i]), cx+curW/2, my+2);
     }
     c.fillStyle=th.line; c.fillRect(0,rowH-0.5,Wc,1);
+    if(th.gta){ c.fillStyle = lgrad(c,0,0,Wc,0,'#3FF2FF','#FF3CA0'); c.fillRect(0,H-3,Wc,3); c.fillRect(0,0,Wc,2); }
     c.restore();
     if(wfx){
       c.save(); rr(c,0,0,W,H,10); c.clip();
@@ -1112,17 +1151,18 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     bd.forEach(function(b){
       var txt = badgeText(b, nmz), run = b.k==='run' || b.k==='to' || b.k==='first' || b.k==='pl', cd = b.k==='cd', win = b.k==='win' || b.k==='cb', tm = Math.max(0, b.team);
       c.font='600 15px '+FONT; spc(c,1.5);
-      var tw = c.measureText(txt).width, pw = tw+52, ph = 30;
+      var tw = c.measureText(txt).width, dots = (b.k==='run' && b.n>=5) ? Math.min(b.n,12) : 0, hot = b.k==='run' && b.n>=7, pw = tw+52+(dots ? dots*15+8 : 0), ph = 30;
       c.save(); c.shadowColor='rgba(0,0,0,0.4)'; c.shadowBlur=8; c.shadowOffsetY=2;
       rr(c,0,py,pw,ph,9);
-      c.fillStyle = run ? lgrad(c,0,py,0,py+ph,PLATE[tm][0], TEAM_COL[tm]) : cd ? 'rgba(10,16,30,0.94)' : lgrad(c,0,py,0,py+ph,'#FFE27A','#F2B91A'); c.fill();
+      c.fillStyle = hot ? lgrad(c,0,py,0,py+ph,'#FFE27A','#F2B91A') : run ? lgrad(c,0,py,0,py+ph,PLATE[tm][0], TEAM_COL[tm]) : cd ? 'rgba(10,16,30,0.94)' : lgrad(c,0,py,0,py+ph,'#FFE27A','#F2B91A'); c.fill();
       c.restore();
       if(cd){ rr(c,0.75,py+0.75,pw-1.5,ph-1.5,8.5); c.strokeStyle = '#F2B91A'; c.lineWidth = 1.5; c.stroke(); }
-      var tc = run ? '#FFFFFF' : cd ? '#FFE27A' : '#0A101E';
+      var tc = hot ? '#0A101E' : run ? '#FFFFFF' : cd ? '#FFE27A' : '#0A101E';
       c.fillStyle = cd ? '#F2B91A' : tc;
       if(win){ star(c, 17, py+ph/2, 8); c.fill(); } else { c.beginPath(); c.arc(17,py+ph/2,6,0,Math.PI*2); c.fill(); }
       c.fillStyle = tc; ctext(c, txt, 32, py+ph/2, 'left');
       spc(c,0);
+      for(var di=0; di<dots; di++){ c.beginPath(); c.arc(32+tw+16+di*15, py+ph/2, 4.5, 0, Math.PI*2); c.fillStyle = hot ? 'rgba(10,16,30,0.85)' : 'rgba(255,255,255,0.92)'; c.fill(); }
       py += 38;
     });
     if(mgOn){
@@ -1193,7 +1233,31 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     while(fs>minPx && c.measureText(text).width>maxW){ fs--; c.font = weight+' '+fs+'px '+FONT; }
     return fs;
   }
+  function gtaScene(c, W, H){
+    var g = c.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#1A0536'); g.addColorStop(0.38,'#6A1B8F'); g.addColorStop(0.62,'#FF3C8E'); g.addColorStop(0.8,'#FF9A3C'); g.addColorStop(1,'#FFD66B');
+    c.fillStyle = g; c.fillRect(0,0,W,H);
+    var hy = H*0.66, sr = Math.min(W,H)*0.22, sx = W*0.5;
+    var sg = c.createLinearGradient(0,hy-sr*1.6,0,hy+sr*0.4); sg.addColorStop(0,'#FFE27A'); sg.addColorStop(0.55,'#FF8A3C'); sg.addColorStop(1,'#FF2E93');
+    c.save(); c.beginPath(); c.arc(sx,hy-sr*0.55,sr,0,Math.PI*2); c.fillStyle = sg; c.shadowColor = '#FF4FA8'; c.shadowBlur = sr*0.5; c.fill(); c.restore();
+    c.save(); c.beginPath(); c.arc(sx,hy-sr*0.55,sr,0,Math.PI*2); c.clip(); c.fillStyle = '#7A1E8C';
+    for(var i=0;i<7;i++){ var yy = hy-sr*0.55+i*sr*0.2; c.fillRect(sx-sr, yy, sr*2, 2+i*2.2); } c.restore();
+    c.fillStyle = '#12032A'; c.fillRect(0,hy,W,H-hy);
+    c.strokeStyle = 'rgba(255,60,160,0.75)'; c.lineWidth = 2;
+    for(var k=1;k<=9;k++){ var yy2 = hy+Math.pow(k/9,2)*(H-hy); c.beginPath(); c.moveTo(0,yy2); c.lineTo(W,yy2); c.stroke(); }
+    for(var m=-12;m<=12;m++){ c.beginPath(); c.moveTo(sx+m*W*0.012,hy); c.lineTo(sx+m*W*0.2,H); c.stroke(); }
+    var pg = c.createLinearGradient(0,hy,0,hy+8); pg.addColorStop(0,'rgba(63,242,255,0.9)'); pg.addColorStop(1,'rgba(63,242,255,0)'); c.fillStyle = pg; c.fillRect(0,hy-1,W,8);
+    function palm(x,base,h,dir){
+      c.save(); c.strokeStyle = '#12032A'; c.fillStyle = '#12032A'; c.lineCap = 'round';
+      c.lineWidth = h*0.035; c.beginPath(); c.moveTo(x,base); var tx = x+dir*h*0.12, ty = base-h; c.quadraticCurveTo(x+dir*h*0.02,base-h*0.55,tx,ty); c.stroke();
+      for(var a=0;a<7;a++){ var an = -Math.PI*0.95+a*Math.PI*0.9/6, L = h*0.42;
+        c.lineWidth = h*0.02; c.beginPath(); c.moveTo(tx,ty); c.quadraticCurveTo(tx+Math.cos(an)*L*0.6, ty+Math.sin(an)*L*0.6-L*0.25, tx+Math.cos(an)*L, ty+Math.sin(an)*L+L*0.3); c.stroke(); }
+      c.restore();
+    }
+    palm(W*0.07,H,H*0.62,1); palm(W*0.15,H,H*0.4,-1); palm(W*0.93,H,H*0.66,-1); palm(W*0.85,H,H*0.38,1);
+  }
   function bgFill(c, W, H, tint){
+    if(ST.theme==='gta'){ gtaScene(c,W,H); c.fillStyle = 'rgba(18,3,42,0.38)'; c.fillRect(0,0,W,H); return; }
     var g = c.createLinearGradient(0,0,W,H); g.addColorStop(0,'#081538'); g.addColorStop(0.55,'#17306E'); g.addColorStop(1, tint || '#0A101E');
     c.fillStyle = g; c.fillRect(0,0,W,H);
   }
@@ -1390,7 +1454,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     var out = [], seen = {};
     function add(m){
       if(!m || !Array.isArray(m.events) || !m.events.length) return;
-      var a = analyzeMatch(m); if(!a) return;
+      var a = analyzeMatch(m); if(!a) return; a.raw = m;
       var key = a.date+'|'+a.names[0].toLowerCase()+'|'+a.names[1].toLowerCase(); if(seen[key]) return; seen[key] = 1; out.push(a);
     }
     add({teams:S.teams, cfg:S.cfg, startedAt:S.startedAt, events:S.events});
@@ -1411,6 +1475,31 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       if(a.pace>0) R.pace.push({date:a.date, opp:a.names[1-i], v:a.pace});
     });
     return R;
+  }
+  function anPlayers(list, team){
+    var key = stKey(team), P = {};
+    list.forEach(function(a, mi){
+      var m = a.raw; if(!m || !Array.isArray(m.events)) return;
+      var nm = (m.teams || []).map(function(t){ return String((t && t.name) || ''); }), gi = 0, pts = [];
+      function flush(){
+        pts.forEach(function(r){
+          if(r.how==='err' || (!r.pl && !r.how)) return;
+          if(!r.pl) return;
+          var o = P[r.pl] || (P[r.pl] = {tot:0, atk:0, blk:0, ace:0, g:{}});
+          o.tot++; if(r.how && o[r.how]!==undefined) o[r.how]++; o.g[mi+'|'+gi] = 1;
+        });
+        pts = [];
+      }
+      m.events.forEach(function(e){
+        if(e.k==='g'){ flush(); nm = [String(e.a||''), String(e.b||'')]; gi++; }
+        else if(e.k==='p'){ pts.push({team:e.team, own:stKey(nm[e.team])===key}); }
+        else if(e.k==='m'){ for(var q=pts.length-1;q>=0;q--){ if(pts[q].team===e.team){ pts.splice(q,1); break; } } }
+        else if(e.k==='d'){ var t = pts[pts.length-1]; if(t && t.team===e.team && t.own){ t.pl = e.pl; t.how = e.how; } }
+      });
+      flush();
+    });
+    return Object.keys(P).map(function(k){ var o = P[k]; return {k:k, tot:o.tot, atk:o.atk, blk:o.blk, ace:o.ace, games:Object.keys(o.g).length}; })
+      .sort(function(a,b){ return b.tot-a.tot || (b.ace+b.blk)-(a.ace+a.blk); });
   }
   function pctS(a,b){ return b>0 ? Math.round(a*100/b)+'%' : '—'; }
   function renderAn(){
@@ -1447,7 +1536,155 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
         line.appendChild(lab); line.appendChild(bar); line.appendChild(val); box.appendChild(line);
       });
     }
+    var PL = anPlayers(list, sel.value);
+    if(PL.length){
+      var h = document.createElement('h3'); h.textContent = 'Игроки сезона: очки по отметкам «кто забил»'; h.style.cssText = 'margin:16px 0 4px;font-size:16px'; box.appendChild(h);
+      var mx = PL[0].tot;
+      PL.slice(0,12).forEach(function(z, i){
+        var d = document.createElement('div'); d.className = 'an-row';
+        var t = document.createElement('div'); t.className = 'an-t'; t.textContent = (i+1)+'. '+plLabel(z.k);
+        var v = document.createElement('div'); v.className = 'an-v'; v.textContent = String(z.tot);
+        var sb = document.createElement('div'); sb.className = 'an-s'; sb.textContent = 'атака '+z.atk+' · блок '+z.blk+' · эйс '+z.ace+' · игр '+z.games+' · '+(z.games ? (z.tot/z.games).toFixed(1) : '0')+' очка за игру';
+        var bar = document.createElement('i'); bar.style.cssText = 'grid-column:1/3;display:block;height:8px;border-radius:4px;background:var(--a);width:'+Math.max(4, Math.round(z.tot/mx*100))+'%';
+        d.appendChild(t); d.appendChild(v); d.appendChild(sb); d.appendChild(bar); box.appendChild(d);
+      });
+    }
     $('anNote').textContent = 'В расчет вошло игр: '+list.length+' (текущая, архив'+(anExtra.length ? ', облако' : '')+').';
+  }
+  /* ---------- отчет тренеру ---------- */
+  function coachReport(d){
+    var n = d.names, T = d.T, L = [], t = 0;
+    function pc(a,b){ return b>0 ? Math.round(a*100/b) : null; }
+    L.push('ОТЧЕТ ПО МАТЧУ: '+n[0]+' '+d.won[0]+' : '+d.won[1]+' '+n[1]+(d.sets.length ? ' (сеты '+d.sets.map(function(x){ return x.a+':'+x.b; }).join(', ')+')' : ''));
+    if(d.dur>0) L.push('Длительность: '+Math.max(1,Math.round(d.dur/60000))+' мин, темп '+(d.pace>0 ? d.pace+' с на очко' : 'не определен')+'.');
+    L.push('');
+    var h0 = pc(T.hold[0],T.holdN[0]), h1 = pc(T.hold[1],T.holdN[1]), s0 = pc(T.so[0],T.soN[0]), s1 = pc(T.so[1],T.soN[1]);
+    L.push('Цифры ('+n[0]+' / '+n[1]+'):');
+    L.push('- очки: '+T.pts[0]+' / '+T.pts[1]);
+    if(h0!==null) L.push('- очки на своей подаче: '+h0+'% / '+h1+'%');
+    if(s0!==null) L.push('- очки в приеме: '+s0+'% / '+s1+'%');
+    L.push('- лучшая серия: '+T.run[0]+':0 / '+T.run[1]+':0, максимальный отрыв: +'+T.lead[0]+' / +'+T.lead[1]);
+    if(T.tmo[0]+T.tmo[1]>0) L.push('- тайм-ауты: '+T.tmo[0]+' / '+T.tmo[1]);
+    if(d.comeback.team!==null && d.comeback.n>=4) L.push('- камбэк: '+n[d.comeback.team]+' из −'+d.comeback.n);
+    if(d.flips>0) L.push('- смен лидера: '+d.flips+(d.ties>0 ? ', равных счетов: '+d.ties : ''));
+    var eg = [0,0], egp = 0;
+    if(d.an) d.an.sets.forEach(function(x){ if(x.endg){ egp++; if(x.win>=0) eg[x.win]++; } });
+    if(egp) L.push('- концовки сетов (от «цель минус 5»): '+eg[0]+' : '+eg[1]);
+    var pd = computePlayers();
+    if(pd && pd.L[0].length){
+      L.push(''); L.push('Игроки '+n[0]+' по отметкам «кто забил»:');
+      pd.L[0].slice(0,5).forEach(function(z){ L.push('- '+plLabel(z.k)+': '+z.o.tot+' (атака '+z.o.atk+', блок '+z.o.blk+', эйс '+z.o.ace+')'); });
+    }
+    var adv = [];
+    if(h0!==null && h1!==null && h0 < h1-8) adv.push('очков на своей подаче меньше, чем у соперника: проверить подачу и защиту после подачи');
+    if(s0!==null && s0 < 40) adv.push('прием дает мало очков ('+s0+'%): работать над первым пасом и переходом в атаку');
+    var opRuns = d.an ? d.an.runsFor[1].filter(function(r){ return r.len>=5; }).length : 0;
+    if(T.run[1]>=6 || opRuns>=2) adv.push('соперник забирал длинные серии (до '+T.run[1]+' подряд): брать тайм-аут раньше, менять подающего');
+    if(egp && eg[0] < eg[1]) adv.push('концовки сетов проиграны: отрабатывать игру при равном счете');
+    if(T.run[0]>=6) adv.push('сильная сторона: серии на своей подаче (до '+T.run[0]+' очков подряд), закрепить');
+    if(d.best) adv.push('результативнее всех: '+plLabel(d.best.k)+' ('+d.best.o.tot+' очков)');
+    L.push(''); L.push('На что обратить внимание:');
+    if(!adv.length) adv.push('явных провалов по цифрам нет; для точных выводов отмечайте «кто забил»');
+    adv.forEach(function(x){ L.push('- '+x); });
+    return L.join('\n');
+  }
+  /* ---------- матчи недели ---------- */
+  function drawWeek(cv, list, W, H){
+    cv.width = W; cv.height = H;
+    var c = cv.getContext('2d'); bgFill(c, W, H, '#0A101E');
+    var port = H>W, RW = port ? 1080 : 1280, RH = port ? 1350 : 720, sc = Math.min(W/RW, H/RH);
+    c.save(); c.scale(sc, sc);
+    var vw = W/sc, vh = H/sc, cx = vw/2, mw = Math.min(vw-80, 1100), x0 = (vw-mw)/2;
+    glow(c, vw*0.1, vh*0.1, 460, 'rgba(91,127,224,0.24)'); glow(c, vw*0.92, vh*0.92, 520, 'rgba(240,64,127,0.18)');
+    var top = port ? 60 : 28, tk = ST.tkOn && tickerText() ? 56 : 14, title = 'МАТЧИ НЕДЕЛИ';
+    c.font = '600 26px '+FONT; spc(c,7); var tw = c.measureText(title).width+60;
+    rr(c, cx-tw/2, top, tw, 50, 25); c.fillStyle = lgrad(c, 0, top, 0, top+50, '#FFE27A', '#F2B91A'); c.fill(); c.fillStyle = '#0A101E'; ctext(c, title, cx, top+25); spc(c,0);
+    var rows = list.slice(0, port ? 8 : 5), y0 = top+82, avail = vh-tk-12-y0, gap = 14, rh = Math.min(port ? 128 : 100, (avail-(rows.length-1)*gap)/Math.max(1,rows.length));
+    rows.forEach(function(a, i){
+      var y = y0+i*(rh+gap), d = new Date(a.date), ds = p2(d.getDate())+'.'+p2(d.getMonth()+1);
+      rr(c, x0, y, mw, rh, 18); c.fillStyle = 'rgba(255,255,255,0.07)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,0.14)'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#9AA6C0'; c.font = '600 '+Math.round(rh*0.2)+'px '+FONT; ctext(c, ds, x0+52, y+rh/2, 'center');
+      var w0 = a.winner===0, w1 = a.winner===1, mid = x0+mw*0.5, fs = Math.round(rh*0.34);
+      c.font = '700 '+Math.round(rh*0.5)+'px '+FONT; c.fillStyle = '#FFFFFF'; ctext(c, a.won[0]+' : '+a.won[1], mid, y+rh/2);
+      var nw = mw*0.5-124-rh*0.9;
+      [0,1].forEach(function(t){
+        var st = stOf(a.names[t]), col = (st && HEX.test(st.c||'')) ? st.c : DEF_COL[t], tx = t===0 ? x0+124 : x0+mw-124, nm = String(a.names[t]).toUpperCase();
+        c.fillStyle = (t===0 ? w0 : w1) ? '#FFFFFF' : '#C9D4F5'; fitText(c, nm, (t===0 ? w0 : w1) ? 700 : 500, fs, 12, nw); ctext(c, nm, tx, y+rh/2, t===0 ? 'left' : 'right');
+        c.fillStyle = col; rr(c, t===0 ? x0+104 : x0+mw-110, y+rh*0.2, 6, rh*0.6, 3); c.fill();
+      });
+      if(a.sets.length>1){ c.fillStyle = '#9AA6C0'; c.font = '500 '+Math.max(13, Math.round(rh*0.17))+'px '+FONT; spc(c,1); ctext(c, a.sets.map(function(z){ return z.a+':'+z.b; }).join('   '), mid, y+rh-Math.max(12, rh*0.14)); spc(c,0); }
+    });
+    if(!rows.length){ c.fillStyle = '#C9D4F5'; c.font = '500 28px '+FONT; ctext(c, 'В архиве пока нет матчей', cx, vh/2); }
+    drawTickerBar(c, vw, vh);
+    c.restore();
+  }
+  function weekList(){
+    var l = anSources().filter(function(a){ return a.date>0; }).sort(function(x,y){ return y.date-x.date; });
+    if(!l.length) return l;
+    var cut = l[0].date - 7*86400000, wk = l.filter(function(a){ return a.date>=cut; });
+    return wk.length ? wk : l.slice(0,5);
+  }
+  /* ---------- топ моментов ---------- */
+  function topMoments(n){
+    var sc = {run:function(m){ return 4+m.d/2500; }, cb:function(){ return 20; }, win:function(){ return 14; }, ace:function(){ return 7; }, blk:function(){ return 8; }};
+    return computeMoments().map(function(m){ m.sc = sc[m.kind] ? sc[m.kind](m) : 1; return m; }).sort(function(a,b){ return b.sc-a.sc; }).slice(0,n).sort(function(a,b){ return a.t-b.t; });
+  }
+  /* ---------- яркие моменты для нарезки ---------- */
+  function computeMoments(){
+    var f = buildFrames().all, out = [], rt = null, n = 0, t0 = 0, tl = 0, rteam = -1, nm0 = names();
+    function nmOf(fr, t){ return String(((fr.v && fr.v.names) || nm0)[t] || ''); }
+    function close(fr){ if(n>=5) out.push({t:Math.max(0, t0-5000), d:(tl-t0)+8000, label:'Серия '+n+':0 · '+nmOf(fr, rteam), kind:'run'}); n = 0; rt = null; }
+    f.forEach(function(fr, i){
+      var e = fr.ev; if(!e) return;
+      if(e.k==='p'){
+        if(rt===e.team) n++; else { close(fr); rt = e.team; rteam = e.team; n = 1; t0 = fr.t; }
+        tl = fr.t;
+        var bd = (fr.v.badges || []);
+        var cb = bd.filter(function(b){ return b.k==='cb'; })[0];
+        if(cb) out.push({t:Math.max(0, fr.t-15000), d:22000, label:'Камбэк · '+nmOf(fr, cb.team)+' · отыграно '+cb.n, kind:'cb'});
+        var wn = bd.filter(function(b){ return b.k==='win'; })[0];
+        if(wn) out.push({t:Math.max(0, fr.t-20000), d:30000, label:(wn.mt ? 'Матч выигран' : 'Сет выигран')+' · '+nmOf(fr, wn.team), kind:'win'});
+      }
+      else if(e.k==='m' || e.k==='e'){ close(fr); }
+      else if(e.k==='d' && (e.how==='ace' || e.how==='blk')){
+        out.push({t:Math.max(0, fr.t-8000), d:14000, label:(e.how==='ace' ? 'Эйс' : 'Блок')+(e.pl ? ' · '+plLabel(e.pl) : '')+' · '+nmOf(fr, e.team), kind:e.how});
+      }
+    });
+    close(f[f.length-1] || {v:{}});
+    out.sort(function(a,b){ return a.t-b.t; });
+    return out;
+  }
+  function momTc(ms, fps){
+    var tb = Math.round(fps[0]/fps[1]), fr = Math.round(ms/1000*fps[0]/fps[1]), ff = fr%tb, sc = Math.floor(fr/tb), ss = sc%60, mm = Math.floor(sc/60)%60, hh = Math.floor(sc/3600);
+    return p2(hh)+':'+p2(mm)+':'+p2(ss)+':'+p2(ff);
+  }
+  function momEdl(list){
+    var fps = rsFps(), L = ['TITLE: Moments', 'FCM: NON-DROP FRAME', ''], col = {run:'ResolveColorBlue', cb:'ResolveColorRed', win:'ResolveColorYellow', ace:'ResolveColorGreen', blk:'ResolveColorCyan'};
+    list.forEach(function(m, i){
+      var a = momTc(m.t, fps), b = momTc(m.t+Math.round(1000*fps[1]/fps[0]), fps), n = String(i+1); while(n.length<3) n = '0'+n;
+      L.push(n+'  001      V     C        '+a+' '+b+' '+a+' '+b);
+      L.push(' |C:'+(col[m.kind]||'ResolveColorBlue')+' |M:'+m.label+' |D:'+Math.max(1, Math.round(m.d/1000*fps[0]/fps[1])));
+      L.push('');
+    });
+    return L.join('\n');
+  }
+  function momCsv(list){
+    var L = ['\ufeffначало;конец;длительность_с;событие'];
+    list.forEach(function(m){ L.push(hms(m.t)+';'+hms(m.t+m.d)+';'+Math.round(m.d/1000)+';"'+m.label.replace(/"/g,'""')+'"'); });
+    return L.join('\r\n');
+  }
+  function renderMoments(){
+    var card = $('momCard'); if(!card) return;
+    var list = S.events.length > 5 ? computeMoments() : [];
+    card.hidden = !list.length; if(!list.length) return;
+    var box = $('momList'); box.textContent = '';
+    list.slice(0,60).forEach(function(m){
+      var d = document.createElement('div'); d.className = 'an-row'; d.style.gridTemplateColumns = 'auto 1fr';
+      var a = document.createElement('div'); a.className = 'an-v'; a.style.fontSize = '16px'; a.textContent = hms(m.t);
+      var b = document.createElement('div'); b.className = 'an-t'; b.textContent = m.label+'  ·  '+Math.round(m.d/1000)+' с';
+      d.appendChild(a); d.appendChild(b); box.appendChild(d);
+    });
+    $('momCount').textContent = '('+list.length+')';
   }
   function drawStats(cv, d, W, H){
     applyStyle(d.names);
@@ -1613,6 +1850,239 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     SCH.forEach(function(x){ if(x.at>now && (!best || x.at<best.at)) best = x; });
     return best;
   }
+  /* ---------- карточка лучшего игрока (MVP) ---------- */
+  function drawMvp(cv, d, W, H){
+    var b = d.best; if(!b) return;
+    d = Object.assign({}, d, {names: d.plNames || d.names}); applyStyle(d.names);
+    cv.width = W; cv.height = H;
+    var c = cv.getContext('2d'); c.clearRect(0,0,W,H);
+    var t = b.t, port = H>W, RW = port ? 1080 : 1280, RH = port ? 1350 : 720, sc = Math.min(W/RW, H/RH);
+    var g = c.createLinearGradient(0,0,W,H); g.addColorStop(0, mixHex(TEAM_COL[t],0,0.55)); g.addColorStop(0.6, '#0A101E'); g.addColorStop(1, '#0A101E'); c.fillStyle = g; c.fillRect(0,0,W,H);
+    c.save(); c.scale(sc, sc);
+    var vw = W/sc, vh = H/sc, cx = vw/2;
+    glow(c, port ? vw*0.5 : vw*0.25, port ? vh*0.3 : vh*0.5, port ? 620 : 520, rgbaOf(TEAM_COL[t], 0.45));
+    var tn = String(d.names[t]||'').toUpperCase(), pr = rosParse(b.k), nm = (pr.name || (pr.num ? 'Игрок №'+pr.num : b.k)).toUpperCase();
+    var st = stOf(d.names[t]), im = st && st.ph ? phOf(st.ph[b.k]) : null;
+    // заголовок
+    var top = port ? 64 : 34, title = 'ЛУЧШИЙ ИГРОК МАТЧА';
+    c.font = '600 24px '+FONT; spc(c,6); var tw = c.measureText(title).width+56;
+    rr(c, cx-tw/2, top, tw, 48, 24); c.fillStyle = lgrad(c, 0, top, 0, top+48, '#FFE27A', '#F2B91A'); c.fill(); c.fillStyle = '#0A101E'; ctext(c, title, cx, top+24); spc(c,0);
+    // фото
+    var pcx = port ? cx : vw*0.27, pcy = port ? 440 : vh*0.52, pd = port ? 500 : 380;
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 40; c.shadowOffsetY = 14;
+    c.beginPath(); c.arc(pcx, pcy, pd/2+14, 0, Math.PI*2); c.fillStyle = lgrad(c, 0, pcy-pd/2, 0, pcy+pd/2, '#FFE27A', '#F2B91A'); c.fill(); c.restore();
+    c.beginPath(); c.arc(pcx, pcy, pd/2, 0, Math.PI*2); c.fillStyle = lgrad(c, pcx, pcy-pd/2, pcx, pcy+pd/2, PLATE[t][0], PLATE[t][1]); c.fill();
+    if(im){ c.save(); c.beginPath(); c.arc(pcx, pcy, pd/2-2, 0, Math.PI*2); c.clip(); var r = Math.max(pd/im.width, pd/im.height), iw = im.width*r, ih = im.height*r, tp = pcy-ih*0.45; if(tp>pcy-pd/2) tp = pcy-pd/2; if(tp+ih<pcy+pd/2) tp = pcy+pd/2-ih; c.drawImage(im, pcx-iw/2, tp, iw, ih); c.restore(); }
+    else { c.fillStyle = '#FFFFFF'; c.font = '700 '+Math.round(pd*0.38)+'px '+FONT; ctext(c, pr.name ? initials(pr.name) : pr.num, pcx, pcy+4); }
+    if(pr.num){ var nb = port ? 84 : 66, nx = pcx+pd*0.36, ny = pcy+pd*0.36; c.beginPath(); c.arc(nx, ny, nb/2, 0, Math.PI*2); c.fillStyle = '#0A101E'; c.fill(); c.strokeStyle = '#F2B91A'; c.lineWidth = 5; c.stroke(); c.fillStyle = '#FFFFFF'; c.font = '700 '+Math.round(nb*0.5)+'px '+FONT; ctext(c, pr.num, nx, ny+1); }
+    // имя и очки
+    var tx = port ? cx : vw*0.27+pd/2+60, tw2 = port ? vw-120 : vw-tx-60, al = port ? 'center' : 'left', ty = port ? 785 : 190;
+    if(!port) ty = 150;
+    c.fillStyle = '#FFFFFF'; fitText(c, nm, 700, port ? 84 : 64, 28, tw2); spc(c,2); ctext(c, nm, port ? cx : tx, ty, al); spc(c,0);
+    c.fillStyle = '#C9D4F5'; c.font = '600 28px '+FONT; spc(c,5); ctext(c, tn, port ? cx : tx, ty+(port ? 64 : 58), al); spc(c,0);
+    var big = String(b.o.tot), by = port ? 962 : 330, bfs = port ? 170 : 130, lab = ochk(b.o.tot).toUpperCase();
+    c.font = '700 '+bfs+'px '+FONT; var bw = c.measureText(big).width; c.font = '600 36px '+FONT; spc(c,3); var lw = c.measureText(lab).width; spc(c,0);
+    var gx0 = port ? cx-(bw+24+lw)/2 : tx;
+    c.fillStyle = '#F2B91A'; c.font = '700 '+bfs+'px '+FONT; ctext(c, big, gx0, by, 'left');
+    c.fillStyle = '#FFFFFF'; c.font = '600 36px '+FONT; spc(c,3); ctext(c, lab, gx0+bw+24, by-6, 'left'); spc(c,0);
+    // три показателя
+    var items = [['АТАКА', b.o.atk, howCol('atk')], ['БЛОК', b.o.blk, howCol('blk')], ['ЭЙС', b.o.ace, howCol('ace')]];
+    var sx = port ? 60 : tx, sw = port ? vw-120 : tw2, sy = port ? 1040 : 440, gap = 16, cwid = (sw-2*gap)/3, chh = port ? 130 : 116;
+    items.forEach(function(it, i){
+      var x = sx+i*(cwid+gap);
+      rr(c, x, sy, cwid, chh, 18); c.fillStyle = 'rgba(255,255,255,0.08)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,0.16)'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = it[2]; rr(c, x, sy+18, 6, chh-36, 3); c.fill();
+      c.fillStyle = '#9AA6C0'; c.font = '600 18px '+FONT; spc(c,3); ctext(c, it[0], x+cwid/2, sy+30); spc(c,0);
+      c.fillStyle = '#FFFFFF'; c.font = '700 '+(port ? 62 : 54)+'px '+FONT; ctext(c, String(it[1]), x+cwid/2, sy+chh-38);
+    });
+    // итог матча
+    var fy = port ? 1215 : 590, line = d.names[0]+'  '+d.won[0]+' : '+d.won[1]+'  '+d.names[1];
+    rr(c, port ? 60 : tx, fy, port ? vw-120 : tw2, 62, 31); c.fillStyle = 'rgba(10,16,30,0.82)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = '#E4EAFB'; fitText(c, line.toUpperCase(), 600, 26, 14, (port ? vw-120 : tw2)-50); spc(c,2); ctext(c, line.toUpperCase(), port ? cx : tx+tw2/2, fy+31); spc(c,0);
+    drawTickerBar(c, vw, vh);
+    c.restore();
+  }
+  /* ---------- карточка матча и график хода матча ---------- */
+  function computeFlow(){
+    var evs = S.events, g0 = -1, sets = [], cur = [];
+    for(var i=evs.length-1;i>=0;i--){ if(evs[i].k==='g'){ g0 = i; break; } }
+    for(var j=g0+1;j<evs.length;j++){
+      var e = evs[j];
+      if(e.k==='p') cur.push(e.team);
+      else if(e.k==='m'){ for(var q=cur.length-1;q>=0;q--){ if(cur[q]===e.team){ cur.splice(q,1); break; } } }
+      else if(e.k==='e'){ if(cur.length) sets.push(cur); cur = []; }
+    }
+    if(cur.length) sets.push(cur);
+    return sets;
+  }
+  function computeMatchCard(){
+    var sd = computeStats(); if(!sd) return null;
+    sd.flow = computeFlow();
+    var pl = computePlayers(); sd.best = pl && pl.best ? pl.best : null; sd.plNames = pl ? pl.names : null;
+    sd.over = isMatchOver(replay(S.events));
+    return sd;
+  }
+  // график всего матча: разница очков внутри каждого сета, сеты идут подряд
+  function drawFlowChart(c, flow, x, y, w, h, nm, opt){
+    var gap = 3, N = 0, segs = [], mxD = 5, best = {n:0}, mxLead = [0,0];
+    flow.forEach(function(s, si){
+      var A = 0, B = 0, dd = [0], run = 0, rt = null, st0 = 0;
+      s.forEach(function(t, i){
+        if(t===0) A++; else B++;
+        dd.push(A-B); mxD = Math.max(mxD, Math.abs(A-B));
+        if(rt===t) run++; else { rt = t; run = 1; st0 = i; }
+        if(run>best.n) best = {n:run, t:t, si:si, from:st0, to:i+1};
+      });
+      segs.push({s:s, dd:dd, at:N, a:A, b:B}); N += s.length + gap;
+    });
+    N -= gap; if(N<1) N = 1;
+    var lab = opt.lab || 28, top = y+(opt.top||0), bot = y+h-lab, mid = (top+bot)/2, X = function(i){ return x+w*i/N; }, Y = function(d){ return mid-d/mxD*((bot-top)/2-4); };
+    // подложка и ось
+    c.save(); c.setLineDash([6,6]); c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, mid); c.lineTo(x+w, mid); c.stroke(); c.setLineDash([]); c.restore();
+    segs.forEach(function(sg, si){
+      var x0 = X(sg.at), x1 = X(sg.at+sg.s.length);
+      // фон сета
+      c.fillStyle = si%2 ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.02)'; c.fillRect(X(sg.at-gap/2) < x ? x : X(sg.at-gap/2), top-4, Math.min(x+w, X(sg.at+sg.s.length+gap/2))-Math.max(x, X(sg.at-gap/2)), bot-top+8);
+      [1,-1].forEach(function(sgn){
+        c.save(); c.beginPath(); c.rect(x0-2, sgn>0 ? top-6 : mid, x1-x0+4, sgn>0 ? mid-top+6 : bot+6-mid); c.clip();
+        c.beginPath(); c.moveTo(X(sg.at), mid); sg.dd.forEach(function(d,i){ c.lineTo(X(sg.at+i), Y(d)); }); c.lineTo(X(sg.at+sg.s.length), mid); c.closePath();
+        c.fillStyle = rgbaOf(SUM_COL[sgn>0 ? 0 : 1], 0.55); c.fill(); c.restore();
+      });
+      c.strokeStyle = '#FFFFFF'; c.lineWidth = opt.lw || 3.5; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
+      sg.dd.forEach(function(d,i){ if(i===0) c.moveTo(X(sg.at+i), Y(d)); else c.lineTo(X(sg.at+i), Y(d)); }); c.stroke();
+      // подпись сета
+      c.font = '600 '+(opt.fs||16)+'px '+FONT; spc(c,1); c.fillStyle = '#9AA6C0'; ctext(c, 'СЕТ '+(si+1)+'  '+sg.a+':'+sg.b, (x0+x1)/2, bot+lab*0.62); spc(c,0);
+      c.beginPath(); c.arc(X(sg.at+sg.s.length), Y(sg.dd[sg.dd.length-1]), 5, 0, Math.PI*2); c.fillStyle = '#FFFFFF'; c.fill();
+    });
+    // лучшая серия — выделяем цветом команды
+    if(best.n>=4){
+      var sg = segs[best.si];
+      c.save(); c.strokeStyle = '#F2B91A'; c.lineWidth = (opt.lw || 3.5)+3; c.lineJoin = 'round'; c.lineCap = 'round'; c.shadowColor = 'rgba(242,185,26,0.7)'; c.shadowBlur = 12; c.beginPath();
+      for(var i=best.from;i<=best.to;i++){ var px = X(sg.at+i), py = Y(sg.dd[i]); if(i===best.from) c.moveTo(px, py); else c.lineTo(px, py); } c.stroke(); c.restore();
+      var ex = X(sg.at+best.to), by = Y(sg.dd[best.to]), tt = 'СЕРИЯ '+best.n+':0';
+      c.font = '700 '+((opt.fs||16)+1)+'px '+FONT; spc(c,1.2); var tw = c.measureText(tt).width+22, up = by<=mid, ly = up ? by-34 : by+10, lx = ex+10;
+      if(lx+tw>x+w) lx = X(sg.at+best.from)-tw-10;
+      rr(c, lx, ly, tw, 26, 13); c.fillStyle = lgrad(c, 0, ly, 0, ly+26, '#FFE27A', '#F2B91A'); c.fill(); c.fillStyle = '#0A101E'; ctext(c, tt, lx+tw/2, ly+13); spc(c,0);
+    }
+    return best;
+  }
+  function chipRow(c, items, cx, y, fs){
+    c.font = '600 '+fs+'px '+FONT; spc(c,1.5);
+    var ws = items.map(function(k){ return c.measureText(k.t).width+fs*1.9; }), tot = ws.reduce(function(a,b){ return a+b; },0)+12*(items.length-1), xx = cx-tot/2, hh = fs*2;
+    items.forEach(function(k,i){
+      rr(c, xx, y-hh/2, ws[i], hh, hh/2); c.fillStyle = k.hot ? lgrad(c,0,y-hh/2,0,y+hh/2,'#FFE27A','#F2B91A') : 'rgba(255,255,255,0.10)'; c.fill();
+      c.fillStyle = k.hot ? '#0A101E' : '#E4EAFB'; ctext(c, k.t, xx+ws[i]/2, y); xx += ws[i]+12;
+    }); spc(c,0);
+  }
+  function factTile(c, x, y, w, h, label, value, sub, col){
+    rr(c, x, y, w, h, 18); c.fillStyle = 'rgba(255,255,255,0.07)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,0.14)'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = col || '#F2B91A'; rr(c, x, y+14, 6, h-28, 3); c.fill();
+    c.font = '600 '+Math.max(12, Math.round(h*0.13))+'px '+FONT; spc(c,2); c.fillStyle = '#9AA6C0'; ctext(c, label, x+26, y+h*0.2, 'left'); spc(c,0);
+    c.fillStyle = '#FFFFFF'; fitText(c, value, 700, Math.max(20, Math.round(h*0.36)), 16, w-44); ctext(c, value, x+26, y+h*0.52, 'left');
+    if(sub){ c.fillStyle = '#C9D4F5'; fitText(c, sub, 500, Math.max(13, Math.round(h*0.15)), 11, w-44); ctext(c, sub, x+26, y+h*0.82, 'left'); }
+  }
+  function drawMatchCard(cv, d, W, H){
+    applyStyle(d.names);
+    cv.width = W; cv.height = H;
+    var c = cv.getContext('2d'); c.clearRect(0,0,W,H); bgFill(c, W, H, '#0A101E');
+    var port = H>W, RW = port ? 1080 : 1280, RH = port ? 1350 : 720, sc = Math.min(W/RW, H/RH);
+    c.save(); c.scale(sc, sc);
+    var vw = W/sc, vh = H/sc, cx = vw/2, n = d.names.map(function(t){ return t.toUpperCase(); }), T = d.T;
+    glow(c, vw*0.1, vh*0.12, 460, rgbaOf(SUM_COL[0],0.24)); glow(c, vw*0.92, vh*0.9, 520, rgbaOf(SUM_COL[1],0.18));
+    var mw = Math.min(vw-80, 1160), x0 = (vw-mw)/2;
+    var title = (d.over ? 'ИТОГ МАТЧА' : 'МАТЧ')+(d.dur>0 ? '  ·  '+Math.max(1,Math.round(d.dur/60000))+' МИН' : '');
+    var top = port ? 56 : 24;
+    c.font = '600 22px '+FONT; spc(c,5); var tw = c.measureText(title).width+48;
+    rr(c, cx-tw/2, top, tw, 44, 22); c.fillStyle = 'rgba(255,255,255,0.10)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = '#E4EAFB'; ctext(c, title, cx, top+22); spc(c,0);
+    var win = d.won[0]>d.won[1] ? 0 : (d.won[1]>d.won[0] ? 1 : -1);
+    // плашки команд со счетом по сетам
+    var py = top+66, ph = port ? 240 : 150, gap = port ? 110 : 150, pw = (mw-gap)/2;
+    [0,1].forEach(function(t){
+      var x = t===0 ? x0 : x0+pw+gap, mx = x+pw/2;
+      plate(c, x, py, pw, ph, t, win>=0 && win!==t);
+      var lg = logoOf(d.names[t]), nx = mx, nyy = port ? py+54 : py+36, ny = nyy;
+      c.fillStyle = '#FFFFFF'; fitText(c, n[t], 600, port ? 40 : 30, 16, pw-(lg ? 150 : 56)); spc(c,2);
+      if(lg){ var ls = port ? 62 : 46, lr = Math.min(ls/lg.width, ls/lg.height); c.font = c.font; var tw2 = c.measureText(n[t]).width, gx = mx-(tw2+ls+14)/2;
+        rr(c, gx, ny-ls/2, ls, ls, 12); c.fillStyle = '#FFFFFF'; c.fill(); c.drawImage(lg, gx+ls/2-lg.width*lr/2, ny-lg.height*lr/2, lg.width*lr, lg.height*lr); c.fillStyle = '#FFFFFF'; nx = gx+ls+14+tw2/2; }
+      ctext(c, n[t], nx, ny); spc(c,0);
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(mx-60, ny+(port ? 38 : 26), 120, 2);
+      c.fillStyle = '#FFFFFF'; c.font = '700 '+(port ? 130 : 84)+'px '+FONT; ctext(c, String(d.won[t]), mx, py+ph-(port ? 74 : 58));
+      if(win===t && d.over){ var lb = 'ПОБЕДА'; c.font = '600 15px '+FONT; spc(c,2); var lw = c.measureText(lb).width+34;
+        rr(c, mx-lw/2, py+ph-14, lw, 28, 14); c.fillStyle = lgrad(c, 0, py+ph-14, 0, py+ph+14, '#FFE27A', '#F2B91A'); c.fill(); c.fillStyle = '#0A101E'; ctext(c, lb, mx, py+ph); spc(c,0); }
+    });
+    c.fillStyle = '#C9D4F5'; c.font = '600 '+(port ? 72 : 52)+'px '+FONT; ctext(c, ':', cx, py+ph/2+(port ? 14 : 8));
+    // сеты по очкам
+    var ry = py+ph+(port ? 50 : 34), chips = [];
+    d.sets.forEach(function(s,i){ chips.push({t:'СЕТ '+(i+1)+'   '+s.a+':'+s.b}); });
+    if(chips.length>1) chipRow(c, chips, cx, ry, port ? 19 : 16);
+    // график хода матча
+    var gy = ry+(chips.length>1 ? 40 : 0), foot = port ? 450 : 74, gh, factsPort = port;
+    var tkv = ST.tkOn && tickerText() ? 56 : 14, bot = vh-tkv-12;
+    var gx = x0, gw = port ? mw : Math.round(mw*0.60);
+    if(port){ gh = bot-gy-22-(2*128+18); } else { gh = bot-gy; }
+    var tot2 = d.flow.reduce(function(a,s){ return a+s.length; },0);
+    if(tot2>1){
+      rr(c, gx, gy, gw, gh, 20); c.fillStyle = 'rgba(255,255,255,0.07)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,0.14)'; c.lineWidth = 1.5; c.stroke();
+      c.font = '600 16px '+FONT; spc(c,3); c.fillStyle = '#E4EAFB'; ctext(c, 'ХОД МАТЧА', gx+26, gy+30, 'left'); spc(c,0);
+      c.font = '500 16px '+FONT; spc(c,1);
+      var lxx = gx+gw-26; [1,0].forEach(function(t){ var lb = n[t].slice(0,12)+' впереди'; var lw3 = c.measureText(lb).width; c.fillStyle = '#C9D4F5'; ctext(c, lb, lxx-lw3, gy+30, 'left'); c.beginPath(); c.arc(lxx-lw3-12, gy+30, 6, 0, Math.PI*2); c.fillStyle = SUM_COL[t]; c.fill(); lxx -= lw3+34; }); spc(c,0);
+      drawFlowChart(c, d.flow, gx+24, gy+52, gw-48, gh-52-14, d.names, {lab:30, fs:port ? 17 : 14, lw:port ? 4 : 3.2, top:38});
+    }
+    // факты
+    var fx0, fy0, fw, fh, cols;
+    if(port){ fx0 = x0; fy0 = gy+gh+22; fw = (mw-20)/2; fh = 128; cols = 2; } else { fx0 = gx+gw+20; fy0 = gy; fw = mw-gw-20; fh = 0; cols = 1; }
+    var tiles = [];
+    var bestT = T.run[0]>=T.run[1] ? 0 : 1;
+    if(T.run[bestT]>=2) tiles.push(['ЛУЧШАЯ СЕРИЯ', T.run[bestT]+' : 0', n[bestT], SUM_COL[bestT]]);
+    var leadT = T.lead[0]>=T.lead[1] ? 0 : 1;
+    if(T.lead[leadT]>=3) tiles.push(['МАКСИМАЛЬНЫЙ ОТРЫВ', '+'+T.lead[leadT], n[leadT], SUM_COL[leadT]]);
+    if(d.comeback.team!==null && d.comeback.n>=4) tiles.push(['КАМБЭК', 'из −'+d.comeback.n, n[d.comeback.team], SUM_COL[d.comeback.team]]);
+    if(d.flips>0) tiles.push(['СМЕН ЛИДЕРА', String(d.flips), d.ties>0 ? 'равных счетов: '+d.ties : '', '#C9D4F5']);
+    if(d.pace>0 && tiles.length<4) tiles.push(['ТЕМП ИГРЫ', d.pace+' с', 'в среднем на очко', '#C9D4F5']);
+    if(d.best){ var bp = d.best, bl = (/^\d{1,3}$/.test(bp.k) ? '№'+bp.k : bp.k), pn = (d.plNames || d.names)[bp.t];
+      tiles.unshift(['ЛУЧШИЙ ИГРОК', bl+' · '+bp.o.tot+' '+ochk(bp.o.tot), String(pn||'').toUpperCase()+(bp.o.atk+bp.o.blk+bp.o.ace ? '  ·  атака '+bp.o.atk+', блок '+bp.o.blk+', эйс '+bp.o.ace : ''), '#F2B91A']); }
+    tiles = tiles.slice(0, 4);
+    if(!port){ var availH = bot-fy0, k = Math.max(1, tiles.length); fh = Math.min(130, (availH-(k-1)*14)/k); }
+    tiles.forEach(function(t,i){
+      var col = port ? i%2 : 0, row = port ? Math.floor(i/2) : i;
+      factTile(c, fx0+col*(fw+20), fy0+row*(fh+(port ? 18 : 14)), fw, fh, t[0], t[1], t[2], t[3]);
+    });
+    drawTickerBar(c, vw, vh);
+    c.restore();
+  }
+  function drawPoster(cv, o, W, H){
+    cv.width = W; cv.height = H; var c = cv.getContext('2d'); c.clearRect(0,0,W,H);
+    gtaScene(c, W, H);
+    var sc = W/1080; c.save(); c.scale(sc, sc); var vw = 1080, vh = H/sc, cx = vw/2;
+    var nm = [o.a||'КОМАНДА 1', o.b||'КОМАНДА 2']; applyStyle(nm);
+    function neon(txt, y, size, w, g0, g1, sp){
+      c.font = w+' '+size+'px '+FONT; spc(c, sp||0); fitText(c, txt, w, size, 24, vw-100);
+      var gr = lgrad(c, 0, y-size/2, 0, y+size/2, g0, g1);
+      c.save(); c.shadowColor = '#FF3CA0'; c.shadowBlur = 28; c.fillStyle = gr; ctext(c, txt, cx, y); c.restore();
+      c.fillStyle = gr; ctext(c, txt, cx, y); spc(c,0);
+    }
+    c.fillStyle = '#FFFFFF'; c.font = '600 28px '+FONT; spc(c,10); ctext(c, (o.club||'ВОЛЕЙБОЛЬНЫЙ КЛУБ 6×6').toUpperCase(), cx, 70); spc(c,0);
+    neon((o.title||'VICE CITY').toUpperCase(), 190, 150, 800, '#FFFFFF', '#FFB3DE', 6);
+    neon((o.sub||'VOLLEYBALL NIGHT').toUpperCase(), 290, 54, 700, '#3FF2FF', '#9DF9FF', 14);
+    var py = 400, pw = 440, ph = 200;
+    [0,1].forEach(function(t){
+      var x = t===0 ? 40 : vw-40-pw;
+      c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 24; rr(c, x, py, pw, ph, 22);
+      c.fillStyle = 'rgba(24,4,48,0.82)'; c.fill(); c.restore();
+      rr(c, x, py, pw, ph, 22); c.lineWidth = 4; c.strokeStyle = t===0 ? '#3FF2FF' : '#FF3CA0'; c.save(); c.shadowColor = c.strokeStyle; c.shadowBlur = 18; c.stroke(); c.restore();
+      var lg = logoOf(nm[t]); var ty = py+ph/2;
+      if(lg){ var ls = 70, lr = Math.min(ls/lg.width, ls/lg.height); rr(c, x+pw/2-ls/2-6, py+14, ls+12, ls+12, 14); c.fillStyle = '#FFFFFF'; c.fill(); c.drawImage(lg, x+pw/2-lg.width*lr/2, py+20+ls/2-lg.height*lr/2, lg.width*lr, lg.height*lr); ty = py+138; }
+      c.fillStyle = '#FFFFFF'; fitText(c, nm[t].toUpperCase(), 700, 48, 20, pw-44); spc(c,2); ctext(c, nm[t].toUpperCase(), x+pw/2, ty); spc(c,0);
+    });
+    c.save(); c.shadowColor = '#FF9A3C'; c.shadowBlur = 24; c.fillStyle = '#FFE27A'; c.font = '800 74px '+FONT; ctext(c, 'VS', cx, py+ph/2); c.restore();
+    var when = (o.when||'СРЕДА · 19:00').toUpperCase(), where = (o.where||'').toUpperCase();
+    rr(c, 60, 650, vw-120, where ? 150 : 100, 26); c.fillStyle = 'rgba(18,3,42,0.78)'; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.35)'; c.stroke();
+    c.fillStyle = '#FFFFFF'; fitText(c, when, 800, 60, 24, vw-180); spc(c,3); ctext(c, when, cx, where ? 700 : 700); spc(c,0);
+    if(where){ c.fillStyle = '#FFB3DE'; fitText(c, where, 600, 34, 18, vw-180); spc(c,3); ctext(c, where, cx, 764); spc(c,0); }
+    c.fillStyle = 'rgba(255,255,255,0.9)'; c.font = '600 24px '+FONT; spc(c,6); ctext(c, (o.tag||'COMING SOON · КУПИ БИЛЕТ НА ТРИБУНУ').toUpperCase(), cx, vh-44); spc(c,0);
+    c.restore();
+  }
   function drawNext(cv, g, W, H){
     var nm = [g.a, g.b]; applyStyle(nm);
     cv.width = W; cv.height = H;
@@ -1758,7 +2228,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     });
     return Promise.all(jobs);
   }
-  function rosLabels(str){ return String(str||'').split(/[,\n;]/).map(function(x){ return x.trim().slice(0,16); }).filter(Boolean).slice(0,12); }
+  function rosLabels(str){ return String(str||'').split(/[,\n;]/).map(function(x){ return x.trim().slice(0,16); }).filter(Boolean).slice(0,16); }
   function rosterInfo(){
     var nm = names();
     for(var gi=0; gi<S.events.length; gi++){ if(S.events[gi].k==='g'){ nm = [String(S.events[gi].pa||''), String(S.events[gi].pb||'')]; break; } }
@@ -1996,7 +2466,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     var sub = String((S.rs && S.rs.strip) || (S.rs && S.rs.sub) || '').trim();
     if(sub){ c.fillStyle = '#E4EAFB'; spc(c,4); fitText(c, sub.toUpperCase(), 500, 17, 11, vw-200); ctext(c, sub.toUpperCase(), B.cx, Yt+66); spc(c,0); }
     var Y0 = Yt+(sub ? 100 : 80), bottom = vh-(B.tkv ? 66 : 28)-(B.port ? 20 : 0);
-    var VS = B.port ? 0 : 1;
+    var VS = B.port ? 0 : 1, RHm = 46;
+    if(B.port){ RHm = Math.min(46, (vh/2-cut/2-30-Y0-80)/Math.max(1,info.teams[0].length), (vh/2-cut/2-30-(vh-bottom)-80)/Math.max(1,info.teams[1].length)); }
     [0,1].forEach(function(t){
       var ls = info.teams[t], zx = B.port ? 50 : (t===0 ? 50 : vw/2+cut/2+14), zw = B.port ? vw-100 : vw/2-cut/2-64, zy = B.port ? (t===0 ? Y0 : vh/2+cut/2+30) : Y0, zh = B.port ? vh/2-cut/2-30-(t===0 ? Y0 : 0)-(t===1 ? (vh-bottom) : 0) : bottom-Y0;
       var right = !B.port && t===1;
@@ -2006,7 +2477,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       if(lg){ var lb = 56, lr = Math.min(lb/lg.width, lb/lg.height), lx = right ? zx+zw-56 : zx; rr(c, lx, zy-2, 56, 56, 12); c.fillStyle = '#FFFFFF'; c.fill(); c.drawImage(lg, lx+28-lg.width*lr/2, zy+26-lg.height*lr/2, lg.width*lr, lg.height*lr); }
       c.fillStyle = '#FFFFFF'; fitText(c, n[t], 700, 56, 22, zw-(lg ? 76 : 0)); spc(c,2);
       ctext(c, n[t], right ? zx+zw-(lg ? 70 : 0) : zx+(lg ? 70 : 0), zy+26, right ? 'right' : 'left'); spc(c,0);
-      var m = ls.length, ly0 = zy+80, rowH = Math.min(46, (zh-80)/Math.max(1,m));
+      var m = ls.length, ly0 = zy+80, rowH = Math.min(RHm, (zh-80)/Math.max(1,m));
       ls.forEach(function(pl, i){
         var pr = rosParse(pl.l), cyy = ly0+i*rowH+rowH/2, d = Math.min(38, rowH-6), im = phOf(pl.ph);
         var num = pr.num || String(i+1), nm = (pr.name || (pr.num ? 'Игрок №'+pr.num : pl.l)).toUpperCase();
@@ -2113,6 +2584,10 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     $('disN').textContent = String(S.events.filter(function(e){ return e.k==='q'; }).length);
     var sd = computeStats(); $('statCard').hidden = !sd;
     if(sd) drawStats($('statCv'), sd, 1280, 720);
+    renderMoments();
+    var mcd = computeMatchCard(); $('mcCard').hidden = !(mcd && mcd.flow.length && (mcd.over || mcd.flow.length>1 || mcd.T.pts[0]+mcd.T.pts[1]>=10));
+    if(!$('mcCard').hidden) drawMatchCard($('mcCv'), mcd, 1080, 1350);
+    $('mvBtn').hidden = !(mcd && mcd.best);
     var pd0 = computePlayers(); $('plCard').hidden = !(pd0 && pd0.any);
     if(pd0 && pd0.any) drawPlayers($('plCv'), pd0, 1280, 720);
     var dims = drawBoard($('board'), view(st), 2);
@@ -2534,6 +3009,50 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     }).then(function(blob){ return saveFile('tablo_'+dateStamp()+'.png', blob); });
   });
 
+  $('momCopy').addEventListener('click', function(){ var l = computeMoments(); copyText(l.map(function(m){ return hms(m.t)+'  '+m.label; }).join('\n'), 'Список моментов скопирован.'); });
+  $('momCsv').addEventListener('click', function(){ saveFile('momenty_'+dateStamp()+'.csv', momCsv(computeMoments()), 'msg'); });
+  $('momEdl').addEventListener('click', function(){ saveFile('momenty_'+dateStamp()+'.edl', momEdl(computeMoments()), 'msg'); });
+  $('rpBtn').addEventListener('click', function(){ var d = computeMatchCard(); if(d) copyText(coachReport(d), 'Отчет скопирован.'); });
+  $('momTop').addEventListener('click', function(){ copyText(topMoments(5).map(function(m){ return hms(Math.max(0,m.t))+'  '+m.label+'  ('+Math.round(m.d/1000)+' с)'; }).join('\n'), 'Топ-5 моментов скопирован.'); });
+  $('pzBtn').addEventListener('click', function(){
+    var o = {title:$('pzTitle').value, sub:$('pzSub').value, when:$('pzWhen').value, where:$('pzWhere').value, a:names()[0], b:names()[1]};
+    ready().then(function(){ var cv = document.createElement('canvas'); drawPoster(cv, o, 1080, 1350); return toBlob(cv); })
+      .then(function(blob){ if(blob) return saveFile('afisha_gta_'+dateStamp()+'.png', blob, 'msgArch'); });
+  });
+  $('wkBtn').addEventListener('click', function(){
+    ready().then(function(){ var cv = document.createElement('canvas'); drawWeek(cv, weekList(), 1080, 1350); return toBlob(cv); })
+      .then(function(blob){ if(blob) return saveFile('matchi_nedeli_'+dateStamp()+'.png', blob, 'msgArch'); });
+  });
+  function mcSave(W, H, nm){
+    ready().then(function(){
+      var d = computeMatchCard(); if(!d) return null;
+      var cv = document.createElement('canvas'); drawMatchCard(cv, d, W, H); return toBlob(cv);
+    }).then(function(blob){ if(blob) return saveFile(nm+'_'+dateStamp()+'.png', blob); });
+  }
+  function postText(d){
+    var n = d.names, T = d.T, L = [];
+    L.push('🏐 '+n[0]+' '+d.won[0]+' : '+d.won[1]+' '+n[1]);
+    if(d.sets.length>1) L.push('Сеты: '+d.sets.map(function(x){ return x.a+':'+x.b; }).join(', '));
+    var bt = T.run[0]>=T.run[1] ? 0 : 1; if(T.run[bt]>=4) L.push('Лучшая серия: '+n[bt]+' '+T.run[bt]+':0');
+    if(d.comeback.team!==null && d.comeback.n>=4) L.push('Камбэк: '+n[d.comeback.team]+' из −'+d.comeback.n);
+    if(d.best){ var k = /^\d{1,3}$/.test(d.best.k) ? '№'+d.best.k : d.best.k; L.push('Лучший игрок: '+k+' ('+d.best.o.tot+' '+ochk(d.best.o.tot)+')'); }
+    if(d.dur>0) L.push('Матч шел '+Math.max(1,Math.round(d.dur/60000))+' мин');
+    return L.join('\n');
+  }
+  $('mcTxt').addEventListener('click', function(){
+    var d = computeMatchCard(); if(!d) return; var t = postText(d), b = $('mcTxt');
+    function ok(){ b.textContent = 'Скопировано'; setTimeout(function(){ b.textContent = 'Скопировать текст для поста'; }, 2000); }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok, function(){ window.prompt('Скопируйте текст:', t); }); }
+    else window.prompt('Скопируйте текст:', t);
+  });
+  $('mvBtn').addEventListener('click', function(){
+    ready().then(function(){
+      var d = computeMatchCard(); if(!d || !d.best) return null;
+      var cv = document.createElement('canvas'); drawMvp(cv, d, 1080, 1350); return toBlob(cv);
+    }).then(function(blob){ if(blob) return saveFile('luchshiy_igrok_'+dateStamp()+'.png', blob); });
+  });
+  $('mcBtnV').addEventListener('click', function(){ mcSave(1080, 1350, 'karta_matcha'); });
+  $('mcBtnH').addEventListener('click', function(){ mcSave(1920, 1080, 'karta_matcha_wide'); });
   $('plBtn').addEventListener('click', function(){
     ready().then(function(){
       var d = computePlayers(); if(!d) return null;
@@ -2593,8 +3112,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     rm.addEventListener('click', function(){ var k = stKey(names()[i]); if(k){ delete ST.teams[k]; delete LOGOS[k]; stSave(); render(); } });
     r2.appendChild(up); r2.appendChild(fi); r2.appendChild(rm); box.appendChild(r2);
     var rl = document.createElement('label'); rl.className = 'lab'; rl.htmlFor = 'stRos'+i; rl.textContent = 'Состав: номера или имена через запятую (для карточки «Стартовый состав»)'; rl.style.marginTop = '8px'; box.appendChild(rl);
-    var ri = document.createElement('input'); ri.type = 'text'; ri.id = 'stRos'+i; ri.className = 'field'; ri.maxLength = 260; ri.autocomplete = 'off'; ri.placeholder = '7, 9, 11, 14, 3, 5';
-    ri.addEventListener('input', function(){ var t = stEnsure(names()[i]); if(!t) return; t.ros = ri.value.slice(0,260); stSave(); renderPh(i); });
+    var ri = document.createElement('input'); ri.type = 'text'; ri.id = 'stRos'+i; ri.className = 'field'; ri.maxLength = 420; ri.autocomplete = 'off'; ri.placeholder = '7, 9, 11, 14, 3, 5';
+    ri.addEventListener('input', function(){ var t = stEnsure(names()[i]); if(!t) return; t.ros = ri.value.slice(0,420); stSave(); renderPh(i); });
     box.appendChild(ri);
     var pb = document.createElement('div'); pb.id = 'stPh'+i; pb.className = 'sw-row'; pb.style.marginTop = '6px'; box.appendChild(pb);
   }
@@ -2659,7 +3178,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   $('impBtn').addEventListener('click', function(){
     var r = leagueParse($('impTxt').value, $('impName').value);
     if(!r.teams.length){ say(r.unnamed ? 'Игроков нашёл ('+r.unnamed+'), но не нашёл название команды: впишите его в поле ниже.' : 'Не нашёл игроков. Скопируйте страницу команды целиком вместе с названием вверху.', 'impMsg'); return; }
-    r.teams.forEach(function(t){ var k = stEnsure(t.name); if(!k) return; k.ros = t.labels.join(', ').slice(0,260); try{ localStorage.setItem('tablo-roster-'+stKey(t.name), k.ros); }catch(e){} });
+    r.teams.forEach(function(t){ var k = stEnsure(t.name); if(!k) return; k.ros = t.labels.join(', ').slice(0,420); try{ localStorage.setItem('tablo-roster-'+stKey(t.name), k.ros); }catch(e){} });
     stSave(); $('impTxt').value = ''; render();
     say('Записано: '+r.teams.map(function(t){ return t.name+' ('+t.labels.length+')'; }).join(', ')+(r.unnamed ? '. Без названия осталось игроков: '+r.unnamed : '')+'.', 'impMsg');
   });
@@ -3294,6 +3813,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       var pdat = computePlayers();
       if(pdat && pdat.any){ var pcv = document.createElement('canvas'); drawPlayers(pcv, pdat, plan.W, plan.H); zip.file(introFileName().replace('zastavka_','igroki_'), await toBlob(pcv)); }
       if(sdat){ var scv = document.createElement('canvas'); drawStats(scv, sdat, plan.W, plan.H); zip.file(introFileName().replace('zastavka_','statistika_'), await toBlob(scv)); }
+      var mcdat = computeMatchCard();
+      if(mcdat){ var mcv = document.createElement('canvas'); drawMatchCard(mcv, mcdat, plan.W, plan.H); zip.file(introFileName().replace('zastavka_','karta_matcha_'), await toBlob(mcv)); }
       zip.file('clips.csv', trackCsv(plan));
       zip.file('README.txt', trackReadme(plan));
       say('Собираю архив…','msgTrk');
@@ -3521,7 +4042,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       if(e.k==='e' || e.k==='s') out.push({k:e.k, wall:e.wall});
       else if(e.k==='t' && tm) out.push({k:'t', team:e.team, wall:e.wall});
       else if(e.k==='q') out.push({k:'q', wall:e.wall});
-      else if(e.k==='d' && tm && (typeof e.pl==='string' || ['atk','blk','ace','err'].indexOf(e.how)>=0)){ var dd = {k:'d', team:e.team, wall:e.wall}; if(typeof e.pl==='string' && e.pl.trim()) dd.pl = e.pl.trim().slice(0,12); if(['atk','blk','ace','err'].indexOf(e.how)>=0) dd.how = e.how; out.push(dd); }
+      else if(e.k==='d' && tm && (typeof e.pl==='string' || ['atk','blk','ace','err'].indexOf(e.how)>=0)){ var dd = {k:'d', team:e.team, wall:e.wall}; if(typeof e.pl==='string' && e.pl.trim()) dd.pl = e.pl.trim().slice(0,16); if(['atk','blk','ace','err'].indexOf(e.how)>=0) dd.how = e.how; out.push(dd); }
       else if(e.k==='x' && typeof e.sp==='number' && e.sp>=0 && e.sp<=8) out.push({k:'x', sp:e.sp, wall:e.wall});
       else if(e.k==='g' && typeof e.a==='string' && typeof e.b==='string') out.push({k:'g', a:e.a.slice(0,24), b:e.b.slice(0,24), pa:String(e.pa||'').slice(0,24), pb:String(e.pb||'').slice(0,24), wall:e.wall});
       else if((e.k==='p' || e.k==='v' || e.k==='m') && tm) out.push({k:e.k, team:e.team, wall:e.wall});

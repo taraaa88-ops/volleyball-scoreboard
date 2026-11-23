@@ -11,7 +11,7 @@ try{
   Object.keys(DATA).forEach(function(n){
     var k = n.trim().toLowerCase();
     localStorage.setItem('tablo-roster-'+k, DATA[n]);
-    if(!st.teams[k]) st.teams[k] = {}; st.teams[k].ros = DATA[n].slice(0,260);
+    if(!st.teams[k]) st.teams[k] = {}; st.teams[k].ros = DATA[n].slice(0,420);
     if(PH[n]){ st.teams[k].ph = PH[n]; nph += Object.keys(PH[n]).length; }
     done.push(n+': '+DATA[n]);
   });

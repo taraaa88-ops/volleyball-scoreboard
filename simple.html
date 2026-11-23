@@ -202,6 +202,7 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
       <div class="row2" id="whoHow"></div>
       <div class="row2" id="whoPl"></div>
     </div>
+    <div class="status" id="micSt" hidden aria-live="polite" style="font-size:14px"></div>
     <div class="chips" id="chips"></div>
     <div class="banner" id="banner" hidden>
       <strong id="bannerTxt"></strong>
@@ -211,6 +212,8 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
       <button class="btn" id="disBtn" type="button">Спорный мяч <b id="disN">0</b></button>
       <button class="btn" id="undoBtn" type="button">Отменить последнее</button>
       <button class="btn" id="swapBtn" type="button">Поменять стороны</button>
+      <button class="btn wide" id="micBtn" type="button" hidden aria-pressed="false">Голосовой ввод</button>
+      <button class="btn wide" id="liveBtn" type="button" hidden>Ссылка для зрителей</button>
       <button class="btn wide" id="lineBtn" type="button">Расстановка и подача</button>
       <button class="btn danger wide" id="finishBtn" type="button">Завершить матч</button>
     </div>
@@ -343,7 +346,7 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     return null;
   }
   var HOWS = [['atk','Атака'],['blk','Блок'],['ace','Эйс'],['err','Ошибка соперника']];
-  function parseRost(t){ var out = [], seen = {}; String(t||'').split(/[,;\n]+/).forEach(function(x){ x = x.trim().slice(0,12); if(x && !seen[x] && out.length<16){ seen[x] = 1; out.push(x); } }); return out; }
+  function parseRost(t){ var out = [], seen = {}; String(t||'').split(/[,;\n]+/).forEach(function(x){ x = x.trim().slice(0,16); if(x && !seen[x] && out.length<16){ seen[x] = 1; out.push(x); } }); return out; }
   function leagueParse(text, fb){
     var lines = String(text||'').replace(/́/g,'').split(/\r?\n/).map(function(l){ return l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\s+/g,' ').trim(); }).filter(Boolean);
     var heads = [], plr = [], i;
@@ -373,7 +376,7 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     return {teams:teams, unnamed:unnamed};
   }
   function rostKey(n){ return 'tablo-roster-'+String(n).toLowerCase(); }
-  function mergeStyleRost(n, t){ try{ var st = JSON.parse(localStorage.getItem('tablo-style-v1') || 'null') || {}; if(!st.teams || typeof st.teams!=='object') st.teams = {}; var k = String(n).trim().toLowerCase(); if(!st.teams[k]) st.teams[k] = {}; st.teams[k].ros = t.slice(0,260); localStorage.setItem('tablo-style-v1', JSON.stringify(st)); }catch(e){} }
+  function mergeStyleRost(n, t){ try{ var st = JSON.parse(localStorage.getItem('tablo-style-v1') || 'null') || {}; if(!st.teams || typeof st.teams!=='object') st.teams = {}; var k = String(n).trim().toLowerCase(); if(!st.teams[k]) st.teams[k] = {}; st.teams[k].ros = t.slice(0,420); localStorage.setItem('tablo-style-v1', JSON.stringify(st)); }catch(e){} }
   function loadRost(n){ try{ return String(localStorage.getItem(rostKey(n))||''); }catch(e){ return ''; } }
   function saveRost(n, t){ try{ localStorage.setItem(rostKey(n), t); }catch(e){} }
   function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} cloudSchedule(); }
@@ -718,6 +721,134 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     S.startedAt = Date.now(); S.events = []; S.finished = false;
     saveRost(S.teams[0], $('rosA').value); saveRost(S.teams[1], $('rosB').value); S.rost = [parseRost($('rosA').value), parseRost($('rosB').value)]; save(); show('vGame'); render(); buzz(); keepAwake();
   });
+
+  /* ---------- голосовой ввод ---------- */
+  var VOICE = (function(){
+    var NUMW = {'ноль':0,'один':1,'одна':1,'первый':1,'два':2,'две':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,'одиннадцать':11,'двенадцать':12,'тринадцать':13,'четырнадцать':14,'пятнадцать':15,'шестнадцать':16};
+    var TR = {a:'а',b:'б',c:'к',d:'д',e:'е',f:'ф',g:'г',h:'х',i:'и',j:'дж',k:'к',l:'л',m:'м',n:'н',o:'о',p:'п',q:'к',r:'р',s:'с',t:'т',u:'у',v:'в',w:'в',x:'кс',y:'и',z:'з'};
+    function norm(t){ return String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[^0-9a-zа-я\s-]+/g,' ').replace(/\s+/g,' ').trim(); }
+    function translit(w){ return w.replace(/[a-z]/g, function(ch){ return TR[ch]||ch; }); }
+    var KEYM = {'з':'с','э':'е','й':'и','ы':'и','ю':'у','я':'а','ё':'е','ж':'ш','б':'п','д':'т','г':'к','в':'ф','ъ':'','ь':''};
+    function key(w){ return w.replace(/[а-яё]/g, function(ch){ return KEYM.hasOwnProperty(ch) ? KEYM[ch] : ch; }); }
+    function stems(name){
+      var out = [];
+      norm(name).split(' ').filter(Boolean).forEach(function(x){
+        var cy = /[а-я]/.test(x) ? x : translit(x);
+        if(cy.length>=3) out.push(key(cy).slice(0,3));
+      });
+      return out;
+    }
+    function hasStem(tokens, st){ return tokens.some(function(t){ return key(t).indexOf(st)===0; }); }
+    function teamOf(tokens, names){
+      var hit = [false,false];
+      [0,1].forEach(function(i){ hit[i] = stems(names[i]).some(function(st){ return hasStem(tokens, st); }); });
+      if(hit[0]!==hit[1]) return hit[0] ? 0 : 1;
+      var a = tokens.some(function(t){ return /^(син|лев|перв)/.test(t); }), b = tokens.some(function(t){ return /^(розов|прав|втор)/.test(t); });
+      if(a!==b) return a ? 0 : 1;
+      return -1;
+    }
+    function playerOf(tokens, R){
+      var found = [];
+      [0,1].forEach(function(t){
+        (R[t]||[]).forEach(function(lab){
+          var m = /^(\d{1,3})$/.exec(lab), ok = false;
+          if(m){
+            var num = parseInt(m[1],10);
+            for(var i=0;i<tokens.length;i++){
+              var tk = tokens[i], v = /^\d+$/.test(tk) ? parseInt(tk,10) : NUMW[tk];
+              if(v===num && (i>0 && /^(номер|игрок)/.test(tokens[i-1]) || /^\d+$/.test(tk))) ok = true;
+            }
+          } else {
+            var sur = norm(lab).split(' ')[0]; if(sur.length<3) return;
+            var st = key(sur.slice(0, Math.max(3, sur.length-2)));
+            ok = hasStem(tokens, st);
+          }
+          if(ok) found.push({t:t, pl:lab});
+        });
+      });
+      return found.length===1 ? found[0] : null;
+    }
+    function howOf(tokens){
+      var j = ' '+tokens.join(' ')+' ';
+      if(/ (эйс|эйсом|подач[аиуой]|подачей) /.test(j) || / с подачи /.test(j)) return 'ace';
+      if(/ (блок|блоком|блока) /.test(j)) return 'blk';
+      if(/ (ошибка|ошибку|ошибся|аут|сетка|сетку) /.test(j)) return 'err';
+      if(/ (атака|атаку|атакой|удар|диагональ|бьет|забил|забила|слив|добил|линия|линию) /.test(j)) return 'atk';
+      return null;
+    }
+    function parse(text, names, R){
+      var tk = norm(text).split(' ').filter(Boolean), j = ' '+tk.join(' ');
+      if(!tk.length) return null;
+      if(/ отмен| назад| отмени/.test(j)) return {a:'undo'};
+      var team = teamOf(tk, names);
+      if(/ тайм ?-? ?аут/.test(j) || /тайм-аут|таймаут/.test(j)) return team>=0 ? {a:'tmo', team:team} : {err:'Какой команде тайм-аут?'};
+      if(/ минус/.test(j)) return team>=0 ? {a:'minus', team:team} : {err:'У какой команды убрать очко?'};
+      var pl = playerOf(tk, R), how = howOf(tk), isPt = /(^| )(очко|очка|плюс|балл|забил|забила)( |$)/.test(j);
+      if(pl){ if(team>=0 && team!==pl.t) return {err:'Игрок '+pl.pl+' не из этой команды'}; return {a:'point', team:pl.t, pl:pl.pl, how:how}; }
+      if(team>=0 && (isPt || how)) return {a:'point', team:team, how:how};
+      if(isPt) return {err:'Какой команде очко?'};
+      return {err:'Не понял'};
+    }
+    return {parse:parse};
+  })();
+  (function voiceBoot(){
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $('micBtn'), st = $('micSt');
+    if(!SR || !btn) return;
+    btn.hidden = false;
+    var rec = null, on = false;
+    function say(t){ st.hidden = !t; st.textContent = t || ''; }
+    function handle(text){
+      var sn = replay(S.events);
+      var r = VOICE.parse(text, S.teams, S.rost || [[],[]]);
+      if(!r) return;
+      if(r.err){ say('«'+text+'» — '+r.err); return; }
+      if(r.a==='undo'){ if(S.events.length){ S.events.pop(); S.finished = false; save(); render(); buzz(); say('Отменено последнее действие'); } return; }
+      if(matchOver(sn)){ say('Матч уже закончен'); return; }
+      if(r.a==='tmo'){ push({k:'t', team:r.team}); say('Тайм-аут: '+S.teams[r.team]); return; }
+      if(r.a==='minus'){ if(sn.cur[r.team]>0){ push({k:'m', team:r.team}); say('Минус очко: '+S.teams[r.team]); } return; }
+      if(setOver(sn)){ say('Сет закончен: завершите его кнопкой'); return; }
+      push({k:'p', team:r.team});
+      if(r.pl || r.how){ var e = {k:'d', team:r.team, wall:Date.now()}; if(r.pl) e.pl = r.pl; if(r.how) e.how = r.how; S.events.push(e); save(); render(); }
+      var hw = {atk:'атака', blk:'блок', ace:'эйс', err:'ошибка соперника'};
+      say('Очко: '+S.teams[r.team]+(r.pl ? ' · '+r.pl : '')+(r.how ? ' · '+hw[r.how] : ''));
+    }
+    function start(){
+      rec = new SR(); rec.lang = 'ru-RU'; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 1;
+      rec.onresult = function(ev){ for(var i=ev.resultIndex;i<ev.results.length;i++){ if(ev.results[i].isFinal) handle(ev.results[i][0].transcript); } };
+      rec.onerror = function(ev){ if(ev.error==='not-allowed' || ev.error==='service-not-allowed'){ on = false; btn.setAttribute('aria-pressed','false'); btn.textContent = 'Голосовой ввод'; say('Нет доступа к микрофону: разрешите его в настройках браузера'); } };
+      rec.onend = function(){ if(on){ try{ rec.start(); }catch(e){} } };
+      try{ rec.start(); on = true; btn.setAttribute('aria-pressed','true'); btn.textContent = 'Слушаю… (нажмите, чтобы выключить)'; say('Говорите: «очко базе», «Ермолина эйс», «отмена»'); }catch(e){ say('Не удалось включить микрофон'); }
+    }
+    btn.addEventListener('click', function(){
+      if(on){ on = false; try{ rec.stop(); }catch(e){} btn.setAttribute('aria-pressed','false'); btn.textContent = 'Голосовой ввод'; say(''); }
+      else start();
+    });
+    window.__voice = {handle:handle};
+  })();
+
+  /* ---------- ссылка для зрителей (нужно облако) ---------- */
+  (function liveBoot(){
+    var btn = $('liveBtn'), VK = 'tablo-simple-vk';
+    if(!btn) return;
+    function sync(){ btn.hidden = !CL; }
+    setInterval(sync, 1500); sync();
+    btn.addEventListener('click', async function(){
+      if(!CL) return;
+      var vk = ''; try{ vk = localStorage.getItem(VK) || ''; }catch(e){}
+      if(!vk){
+        vk = (window.prompt('Ключ для зрителей (VIEW_KEY из скрипта облака):') || '').trim();
+        if(!vk) return;
+        try{ localStorage.setItem(VK, vk); }catch(e){}
+      }
+      var url = new URL('live.html', location.href); url.search = ''; url.hash = '';
+      var q = '?u='+encodeURIComponent(CL.u)+'&k='+encodeURIComponent(vk)+(S && S.startedAt ? '&id='+encodeURIComponent('m'+S.startedAt) : '');
+      var link = url.toString()+q, title = 'Счет матча онлайн: '+S.teams[0]+' — '+S.teams[1];
+      if(navigator.share){ try{ await navigator.share({title:title, text:title, url:link}); return; }catch(err){ if(err && err.name==='AbortError') return; } }
+      try{ await navigator.clipboard.writeText(link); say2('Ссылка для зрителей скопирована'); }
+      catch(err){ window.prompt('Скопируйте ссылку для зрителей:', link); }
+    });
+    function say2(t){ var st = $('micSt'); st.hidden = false; st.textContent = t; }
+  })();
   $('tileA').addEventListener('click', function(){ push({k:'p', team:0}); });
   $('tileB').addEventListener('click', function(){ push({k:'p', team:1}); });
   $('srvA').addEventListener('click', function(){ push({k:'v', team:0}); });
