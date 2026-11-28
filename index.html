@@ -466,7 +466,18 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
 
   <section class="card" id="momCard" aria-label="Яркие моменты" hidden>
     <h2>Яркие моменты <span class="muted" id="momCount"></span></h2>
-    <p class="note">Серии от 5 очков, камбэки, эйсы и блоки, выигранные сеты. Время считается по видео с учетом сдвига. Метки можно положить на таймлайн DaVinci, чтобы быстро нарезать ролики.</p>
+    <p class="note">Выбирайте события и границы фрагментов для нарезки. Время считается по видео с учетом сдвига. Настройки не меняют счет или основное табло.</p>
+    <details class="how" id="momSettings"><summary>Настроить яркие моменты</summary>
+      <div class="row" style="margin-top:10px"><label for="momMinRun">Минимальная серия (очков)</label><input id="momMinRun" class="field" type="number" min="2" max="50" step="1" style="width:90px"></div>
+      <div class="row"><label for="momTopN">Количество моментов в топе</label><input id="momTopN" class="field" type="number" min="1" max="100" step="1" style="width:90px"></div>
+      <p class="note">Для каждого типа: секунды до первого и после последнего события. У серии включаются все очки между ними.</p>
+      <div id="momTypeSettings"></div>
+      <div class="btns"><button type="button" class="btn" id="momApply">Применить настройки</button><button type="button" class="btn" id="momDefault">Вернуть исходные настройки</button></div>
+    </details>
+    <div class="btns" style="margin-top:10px"><button type="button" class="btn" id="momSelectAll">Включить все найденные</button><button type="button" class="btn" id="momSelectNone">Исключить все найденные</button><button type="button" class="btn" id="momResetEdits">Сбросить ручные правки</button></div>
+    <p class="note">Снимите галочку у ненужного момента; в «Редактировать» можно изменить название, начало и конец. Экспортируются только отмеченные. Настройки и правки сохраняются в этом браузере, отдельно от файла матча.</p>
+    <details class="how"><summary>Добавить свой момент</summary><div class="row" style="margin-top:10px"><label>Начало (с)<input id="momNewStart" class="field" type="number" min="0" step="0.1" style="width:100%"></label><label>Конец (с)<input id="momNewEnd" class="field" type="number" min="0" step="0.1" style="width:100%"></label></div><label>Название<input id="momNewLabel" class="field" type="text" maxlength="150" style="width:100%" placeholder="Красивый розыгрыш"></label><button class="btn" id="momAdd" type="button" style="margin-top:8px">Добавить момент</button></details>
+    <p id="momStatus" class="note" role="status" aria-live="polite"></p>
     <div id="momList"></div>
     <div class="btns">
       <button class="btn" id="momCopy" type="button">Скопировать список</button>
@@ -2171,35 +2182,37 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     var cut = l[0].date - 7*86400000, wk = l.filter(function(a){ return a.date>=cut; });
     return wk.length ? wk : l.slice(0,5);
   }
-  /* ---------- топ моментов ---------- */
+  /* ---------- настройки ярких моментов (локальные, не меняют данные матча) ---------- */
+  var MOM_TYPES = {run:['Серии очков',5,3],cb:['Камбэки',15,7],win:['Выигранные сеты и матч',20,10],ace:['Эйсы',8,6],blk:['Блоки',8,6]};
+  var MOM_KEY='tablo-moments-settings-v1', MOM_EDIT_KEY='tablo-moments-edits-v1';
+  function momNum(v,min,max,def){ if(v===null||v===''||typeof v==='boolean'||!isFinite(Number(v)))return def;return Math.min(max,Math.max(min,Number(v))); }
+  function momClean(o){o=o||{};var r={minRun:Math.round(momNum(o.minRun,2,50,5)),top:Math.round(momNum(o.top,1,100,5)),types:{}};Object.keys(MOM_TYPES).forEach(function(k){var x=(o.types||{})[k]||{},d=MOM_TYPES[k];r.types[k]={on:x.on!==false,pre:momNum(x.pre,0,600,d[1]),post:momNum(x.post,0,600,d[2])};});return r;}
+  var momPrefs=momClean(null), momStore={};
+  try{momPrefs=momClean(JSON.parse(localStorage.getItem(MOM_KEY)||'null'));}catch(e){}
+  try{var mo=JSON.parse(localStorage.getItem(MOM_EDIT_KEY)||'{}');if(mo&&typeof mo==='object'&&!Array.isArray(mo))momStore=mo;}catch(e){}
+  function momMatchKey(){var first=S.events.find(function(e){return e.k!=='x';});return 'm:'+String(S.startedAt!==null?S.startedAt:(first?first.wall:'empty'));}
+  function momEdits(){var k=momMatchKey();if(!momStore[k]||typeof momStore[k]!=='object')momStore[k]={items:{},manual:[]};var o=momStore[k];if(!o.items||typeof o.items!=='object')o.items={};if(!Array.isArray(o.manual))o.manual=[];return o;}
+  function momPersist(){try{var k=momMatchKey();var cur=momStore[k];delete momStore[k];if(cur)momStore[k]=cur;Object.keys(momStore).slice(0,Math.max(0,Object.keys(momStore).length-60)).forEach(function(x){delete momStore[x];});localStorage.setItem(MOM_EDIT_KEY,JSON.stringify(momStore));}catch(e){$('momStatus').textContent='Не удалось сохранить правки в браузере.';}}
+  function momPrefsSave(){try{localStorage.setItem(MOM_KEY,JSON.stringify(momPrefs));}catch(e){$('momStatus').textContent='Не удалось сохранить настройки в браузере.';}}
   function topMoments(n){
-    var sc = {run:function(m){ return 4+m.d/2500; }, cb:function(){ return 20; }, win:function(){ return 14; }, ace:function(){ return 7; }, blk:function(){ return 8; }};
+    var sc = {run:function(m){ return 4+m.d/2500; }, cb:function(){ return 20; }, win:function(){ return 14; }, ace:function(){ return 7; }, blk:function(){ return 8; },manual:function(){return 15;}};
     return computeMoments().map(function(m){ m.sc = sc[m.kind] ? sc[m.kind](m) : 1; return m; }).sort(function(a,b){ return b.sc-a.sc; }).slice(0,n).sort(function(a,b){ return a.t-b.t; });
   }
-  /* ---------- яркие моменты для нарезки ---------- */
-  function computeMoments(){
-    var f = buildFrames().all, out = [], rt = null, n = 0, t0 = 0, tl = 0, rteam = -1, nm0 = names();
+  function computeMoments(includeExcluded){
+    var f = buildFrames().all, out = [], rt = null, n = 0, t0 = 0, tl = 0, rteam = -1, nm0 = names(), runKey='', runName='', edits=momEdits(), keys={};
     function nmOf(fr, t){ return String(((fr.v && fr.v.names) || nm0)[t] || ''); }
-    function close(fr){ if(n>=5) out.push({t:Math.max(0, t0-5000), d:(tl-t0)+8000, label:'Серия '+n+':0 · '+nmOf(fr, rteam), kind:'run'}); n = 0; rt = null; }
-    f.forEach(function(fr, i){
-      var e = fr.ev; if(!e) return;
+    function add(kind,key,first,last,label){var cfg=momPrefs.types[kind];if(!cfg.on)return;var base=kind+':'+key, ix=keys[base]||0;keys[base]=ix+1;var id=base+':'+ix;var t=Math.max(0,first-cfg.pre*1000),d=Math.max(1,(last-first)+(cfg.pre+cfg.post)*1000);var e=edits.items[id]||{};if(Number.isFinite(e.startDelta)||Number.isFinite(e.endDelta)){var end=t+d+(Number.isFinite(e.endDelta)?e.endDelta:0);t=Math.max(0,t+(Number.isFinite(e.startDelta)?e.startDelta:0));d=Math.max(1,end-t);}out.push({id:id,t:t,d:d,label:typeof e.label==='string'&&e.label.trim()?e.label:label,kind:kind,enabled:e.enabled!==false});}
+    function close(){if(n>=momPrefs.minRun)add('run',runKey,t0,tl,'Серия '+n+':0 · '+runName);n=0;rt=null;}
+    f.forEach(function(fr){var e=fr.ev;if(!e)return;var key=e.wall+':'+e.team;
       if(e.k==='p'){
-        if(rt===e.team) n++; else { close(fr); rt = e.team; rteam = e.team; n = 1; t0 = fr.t; }
-        tl = fr.t;
-        var bd = (fr.v.badges || []);
-        var cb = bd.filter(function(b){ return b.k==='cb'; })[0];
-        if(cb) out.push({t:Math.max(0, fr.t-15000), d:22000, label:'Камбэк · '+nmOf(fr, cb.team)+' · отыграно '+cb.n, kind:'cb'});
-        var wn = bd.filter(function(b){ return b.k==='win'; })[0];
-        if(wn) out.push({t:Math.max(0, fr.t-20000), d:30000, label:(wn.mt ? 'Матч выигран' : 'Сет выигран')+' · '+nmOf(fr, wn.team), kind:'win'});
-      }
-      else if(e.k==='m' || e.k==='e'){ close(fr); }
-      else if(e.k==='d' && (e.how==='ace' || e.how==='blk')){
-        out.push({t:Math.max(0, fr.t-8000), d:14000, label:(e.how==='ace' ? 'Эйс' : 'Блок')+(e.pl ? ' · '+plLabel(e.pl) : '')+' · '+nmOf(fr, e.team), kind:e.how});
-      }
-    });
-    close(f[f.length-1] || {v:{}});
-    out.sort(function(a,b){ return a.t-b.t; });
-    return out;
+        if(rt===e.team)n++;else{close();rt=e.team;rteam=e.team;n=1;t0=fr.t;runKey=key;runName=nmOf(fr,rteam);}tl=fr.t;
+        var bd=fr.v.badges||[],cb=bd.filter(function(b){return b.k==='cb';})[0],wn=bd.filter(function(b){return b.k==='win';})[0];
+        if(cb)add('cb',key,fr.t,fr.t,'Камбэк · '+nmOf(fr,cb.team)+' · отыграно '+cb.n);
+        if(wn)add('win',key,fr.t,fr.t,(wn.mt?'Матч выигран':'Сет выигран')+' · '+nmOf(fr,wn.team));
+      }else if(e.k==='m'||e.k==='e'){close();}else if(e.k==='d'&&(e.how==='ace'||e.how==='blk')){add(e.how,key,fr.t,fr.t,(e.how==='ace'?'Эйс':'Блок')+(e.pl?' · '+plLabel(e.pl):'')+' · '+nmOf(fr,e.team));}
+    });close();
+    edits.manual.forEach(function(m){if(!m||typeof m.id!=='string'||!Number.isFinite(m.t)||!Number.isFinite(m.d)||m.d<=0)return;var e=edits.items[m.id]||{},base=Math.max(0,m.t+(S.offset-(m.offset||0))*1000),end=base+m.d+(Number.isFinite(e.endDelta)?e.endDelta:0),t=Math.max(0,base+(Number.isFinite(e.startDelta)?e.startDelta:0));out.push({id:m.id,t:t,d:Math.max(1,end-t),label:e.label||m.label||'Свой момент',kind:'manual',enabled:e.enabled!==false});});
+    return out.filter(function(m){return includeExcluded||m.enabled;}).sort(function(a,b){return a.t-b.t;});
   }
   function momTc(ms, fps){
     var tb = Math.round(fps[0]/fps[1]), fr = Math.round(ms/1000*fps[0]/fps[1]), ff = fr%tb, sc = Math.floor(fr/tb), ss = sc%60, mm = Math.floor(sc/60)%60, hh = Math.floor(sc/3600);
@@ -2210,7 +2223,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     list.forEach(function(m, i){
       var a = momTc(m.t, fps), b = momTc(m.t+Math.round(1000*fps[1]/fps[0]), fps), n = String(i+1); while(n.length<3) n = '0'+n;
       L.push(n+'  001      V     C        '+a+' '+b+' '+a+' '+b);
-      L.push(' |C:'+(col[m.kind]||'ResolveColorBlue')+' |M:'+m.label+' |D:'+Math.max(1, Math.round(m.d/1000*fps[0]/fps[1])));
+      L.push(' |C:'+(col[m.kind]||'ResolveColorBlue')+' |M:'+m.label.replace(/[\r\n|]/g,' ')+' |D:'+Math.max(1, Math.round(m.d/1000*fps[0]/fps[1])));
       L.push('');
     });
     return L.join('\n');
@@ -2220,18 +2233,34 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     list.forEach(function(m){ L.push(hms(m.t)+';'+hms(m.t+m.d)+';'+Math.round(m.d/1000)+';"'+m.label.replace(/"/g,'""')+'"'); });
     return L.join('\r\n');
   }
+  function momSettingsUi(){
+    $('momMinRun').value=momPrefs.minRun;$('momTopN').value=momPrefs.top;
+    var box=$('momTypeSettings');box.textContent='';
+    Object.keys(MOM_TYPES).forEach(function(k){var d=document.createElement('div');d.style.cssText='padding:8px 0;border-bottom:1px solid var(--line)';var c=document.createElement('label');c.className='chk';var chk=document.createElement('input');chk.type='checkbox';chk.id='mom-on-'+k;chk.checked=momPrefs.types[k].on;c.appendChild(chk);c.appendChild(document.createTextNode(' '+MOM_TYPES[k][0]));d.appendChild(c);var row=document.createElement('div');row.className='row';['pre','post'].forEach(function(part){var l=document.createElement('label');l.textContent=part==='pre'?'До, с ':'После, с ';var input=document.createElement('input');input.className='field';input.type='number';input.min=0;input.max=600;input.step=0.1;input.style.width='85px';input.id='mom-'+part+'-'+k;input.value=momPrefs.types[k][part];l.appendChild(input);row.appendChild(l);});d.appendChild(row);box.appendChild(d);});
+  }
   function renderMoments(){
-    var card = $('momCard'); if(!card) return;
-    var list = S.events.length > 5 ? computeMoments() : [];
-    card.hidden = !list.length; if(!list.length) return;
-    var box = $('momList'); box.textContent = '';
-    list.slice(0,60).forEach(function(m){
-      var d = document.createElement('div'); d.className = 'an-row'; d.style.gridTemplateColumns = 'auto 1fr';
-      var a = document.createElement('div'); a.className = 'an-v'; a.style.fontSize = '16px'; a.textContent = hms(m.t);
-      var b = document.createElement('div'); b.className = 'an-t'; b.textContent = m.label+'  ·  '+Math.round(m.d/1000)+' с';
-      d.appendChild(a); d.appendChild(b); box.appendChild(d);
-    });
-    $('momCount').textContent = '('+list.length+')';
+    var card=$('momCard');if(!card)return;card.hidden=false;
+    var list=computeMoments(true), selected=list.filter(function(m){return m.enabled;}).length,box=$('momList');
+    // Preserve open editors/focused fields when unrelated rendering occurs.
+    var sig=JSON.stringify(list);if(box.dataset.signature!==sig){box.dataset.signature=sig;box.textContent='';
+      if(!list.length){var empty=document.createElement('p');empty.className='note';empty.textContent='Пока нет подходящих событий. Можно изменить настройки или добавить момент вручную.';box.appendChild(empty);}
+      list.forEach(function(m){
+        var d=document.createElement('div');d.style.cssText='padding:10px 0;border-bottom:1px solid var(--line)';
+        var l=document.createElement('label');l.className='chk';var c=document.createElement('input');c.type='checkbox';c.checked=m.enabled;c.setAttribute('aria-label','Включить '+m.label);l.appendChild(c);var tx=document.createElement('span');tx.textContent=hms(m.t)+' · '+m.label+' · '+(Math.round(m.d/100)/10)+' с';l.appendChild(tx);d.appendChild(l);
+        c.addEventListener('change',function(){var items=momEdits().items;items[m.id]=Object.assign({},items[m.id],{enabled:c.checked});momPersist();renderMoments();});
+        var det=document.createElement('details');det.className='how';var sum=document.createElement('summary');sum.textContent='Редактировать';det.appendChild(sum);
+        var title=document.createElement('input');title.className='field';title.type='text';title.maxLength=150;title.value=m.label;title.style.width='100%';title.setAttribute('aria-label','Название момента');det.appendChild(title);
+        var row=document.createElement('div');row.className='row';var ins=[];[m.t,m.t+m.d].forEach(function(t,i){var lab=document.createElement('label');lab.textContent=i?'Конец (с) ':'Начало (с) ';var input=document.createElement('input');input.type='number';input.className='field';input.min=0;input.step=0.1;input.value=Math.round(t)/1000;input.style.width='110px';lab.appendChild(input);row.appendChild(lab);ins.push(input);});det.appendChild(row);
+        var btn=document.createElement('button');btn.type='button';btn.className='btn';btn.textContent='Сохранить момент';det.appendChild(btn);btn.addEventListener('click',function(){var a=ins[0].valueAsNumber*1000,b=ins[1].valueAsNumber*1000;if(!isFinite(a)||!isFinite(b)||a<0||b<=a){$('momStatus').textContent='Конец должен быть позже начала, время неотрицательное.';return;}var items=momEdits().items,e=items[m.id]||{};items[m.id]=Object.assign({},e,{label:title.value.trim()||m.label,startDelta:(e.startDelta||0)+a-m.t,endDelta:(e.endDelta||0)+b-(m.t+m.d)});momPersist();renderMoments();});
+        var reset=document.createElement('button');reset.type='button';reset.className='btn';reset.textContent=m.kind==='manual'?'Удалить свой момент':'Сбросить правки';det.appendChild(reset);reset.addEventListener('click',function(){var ed=momEdits();delete ed.items[m.id];if(m.kind==='manual')ed.manual=ed.manual.filter(function(x){return x.id!==m.id;});momPersist();renderMoments();});d.appendChild(det);box.appendChild(d);
+      });
+    }
+    $('momCount').textContent='('+selected+' из '+list.length+')';$('momTop').textContent='Скопировать топ-'+momPrefs.top+' моментов для ролика';['momCopy','momCsv','momEdl','momTop'].forEach(function(k){$(k).disabled=!selected;});
+  }
+  function initMoments(){momSettingsUi();$('momApply').addEventListener('click',function(){var o={minRun:$('momMinRun').value,top:$('momTopN').value,types:{}};Object.keys(MOM_TYPES).forEach(function(k){o.types[k]={on:$('mom-on-'+k).checked,pre:$('mom-pre-'+k).value,post:$('mom-post-'+k).value};});momPrefs=momClean(o);momSettingsUi();momPrefsSave();renderMoments();});$('momDefault').addEventListener('click',function(){momPrefs=momClean(null);momSettingsUi();momPrefsSave();renderMoments();});
+    ['momSelectAll','momSelectNone'].forEach(function(k){$(k).addEventListener('click',function(){var items=momEdits().items;computeMoments(true).forEach(function(m){items[m.id]=Object.assign({},items[m.id],{enabled:k==='momSelectAll'});});momPersist();renderMoments();});});
+    $('momResetEdits').addEventListener('click',function(){if(!confirm('Сбросить ручные изменения и выбор моментов? Добавленные вручную моменты останутся.'))return;momEdits().items={};momPersist();renderMoments();});
+    $('momAdd').addEventListener('click',function(){var a=$('momNewStart').valueAsNumber,b=$('momNewEnd').valueAsNumber,l=$('momNewLabel').value.trim();if(!S.events.length&&S.startedAt===null){$('momStatus').textContent='Сначала начните или загрузите матч.';return;}if(!isFinite(a)||!isFinite(b)||a<0||b<=a){$('momStatus').textContent='Укажите начало и конец в секундах, конец позже начала.';return;}momEdits().manual.push({id:'manual:'+Date.now()+':'+Math.random().toString(36).slice(2),t:a*1000,d:(b-a)*1000,label:l||'Свой момент',offset:S.offset});momPersist();$('momNewStart').value='';$('momNewEnd').value='';$('momNewLabel').value='';$('momStatus').textContent='Момент добавлен.';renderMoments();});
   }
   function drawStats(cv, d, W, H){
     applyStyle(d.names);
@@ -3559,11 +3588,12 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     }).then(function(blob){ return saveFile('tablo_'+dateStamp()+'.png', blob); });
   });
 
+  initMoments();
   $('momCopy').addEventListener('click', function(){ var l = computeMoments(); copyText(l.map(function(m){ return hms(m.t)+'  '+m.label; }).join('\n'), 'Список моментов скопирован.'); });
   $('momCsv').addEventListener('click', function(){ saveFile('momenty_'+dateStamp()+'.csv', momCsv(computeMoments()), 'msg'); });
   $('momEdl').addEventListener('click', function(){ saveFile('momenty_'+dateStamp()+'.edl', momEdl(computeMoments()), 'msg'); });
   $('rpBtn').addEventListener('click', function(){ var d = computeMatchCard(); if(d) copyText(coachReport(d), 'Отчет скопирован.'); });
-  $('momTop').addEventListener('click', function(){ copyText(topMoments(5).map(function(m){ return hms(Math.max(0,m.t))+'  '+m.label+'  ('+Math.round(m.d/1000)+' с)'; }).join('\n'), 'Топ-5 моментов скопирован.'); });
+  $('momTop').addEventListener('click', function(){ copyText(topMoments(momPrefs.top).map(function(m){ return hms(Math.max(0,m.t))+'  '+m.label+'  ('+Math.round(m.d/1000)+' с)'; }).join('\n'), 'Топ-'+momPrefs.top+' моментов скопирован.'); });
   $('pzBtn').addEventListener('click', function(){
     var o = {title:$('pzTitle').value, sub:$('pzSub').value, when:$('pzWhen').value, where:$('pzWhere').value, a:names()[0], b:names()[1]};
     ready().then(function(){ var cv = document.createElement('canvas'); drawPoster(cv, o, 1080, 1350); return toBlob(cv); })
