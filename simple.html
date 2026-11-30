@@ -345,7 +345,15 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
       if(o && Array.isArray(o.teams) && o.teams.length===2 && Array.isArray(o.events)) return o; }catch(e){}
     return null;
   }
-  var HOWS = [['atk','Атака'],['blk','Блок'],['ace','Эйс'],['err','Ошибка соперника']];
+  var ERROR_TYPES = [['attack','Атака'],['serve','Подача'],['receive','Приём'],['block','Блок'],['defense','Защита'],['pass','Передача'],['net','Касание сетки'],['rotation','Расстановка / переход'],['other','Прочая ошибка'],['','Без уточнения']];
+  function errorType(v){return ERROR_TYPES.some(function(x){return x[0]===v;})?v:'';}
+  function errorLabel(v){return ERROR_TYPES.find(function(x){return x[0]===errorType(v);})[1];}
+  function errorCounts(){return ERROR_TYPES.map(function(x){return {key:x[0],label:x[1],n:[0,0]};});}
+  function countError(rows,team,type){rows.find(function(x){return x.key===errorType(type);}).n[team]++;}
+  function detailChoice(d){return d.how==='err'&&errorType(d.errType)?'err:'+d.errType:(d.how||'');}
+  function setHow(d,v){if(v.indexOf('err:')===0){d.how='err';d.errType=errorType(v.slice(4));}else{if(v)d.how=v;else delete d.how;delete d.errType;}if(d.how==='err')delete d.pl;else delete d.errPlayer;}
+  function detailLabel(d){return d.how==='err'?'Ошибка соперника · '+errorLabel(d.errType)+(d.errPlayer?' · '+d.errPlayer:''):({atk:'атака',blk:'блок',ace:'эйс'}[d.how]||'');}
+  var HOWS = [['atk','Атака'],['blk','Блок'],['ace','Эйс']].concat(ERROR_TYPES.map(function(x){return [x[0]?'err:'+x[0]:'err','Ошибка соперника · '+x[1]];}));
   function parseRost(t){ var out = [], seen = {}; String(t||'').split(/[,;\n]+/).forEach(function(x){ x = x.trim().slice(0,16); if(x && !seen[x] && out.length<16){ seen[x] = 1; out.push(x); } }); return out; }
   function leagueParse(text, fb){
     var lines = String(text||'').replace(/́/g,'').split(/\r?\n/).map(function(l){ return l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\s+/g,' ').trim(); }).filter(Boolean);
@@ -490,19 +498,22 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
   }
   function renderWho(st){
     var box = $('who'), last = lastNoQ(), R = S.rost || [[],[]];
-    if(!last || (last.k!=='p' && last.k!=='d') || matchOver(st) || (R[0].length+R[1].length===0)){ box.hidden = true; return; }
+    if(!last || (last.k!=='p' && last.k!=='d') || matchOver(st)){ box.hidden = true; return; }
     var t = last.team, d = last.k==='d' ? last : null;
-    if(!R[t].length){ box.hidden = true; return; }
     box.hidden = false; box.className = 'who '+(t===0 ? 'a' : 'b');
     $('whoHd').textContent = 'Очко: '+S.teams[t]+'. Кто забил? (по желанию)';
     var how = $('whoHow'), pl = $('whoPl'); how.textContent = ''; pl.textContent = '';
-    HOWS.forEach(function(h){
+    HOWS.slice(0,3).forEach(function(h){
       var b = document.createElement('button'); b.type = 'button'; b.textContent = h[1];
-      b.setAttribute('aria-pressed', d && d.how===h[0] ? 'true' : 'false');
+      b.setAttribute('aria-pressed', d && detailChoice(d)===h[0] ? 'true' : 'false');
       b.addEventListener('click', function(){ setDetail('how', h[0]); });
       how.appendChild(b);
     });
-    R[t].forEach(function(x){
+    var errSel=document.createElement('select');errSel.setAttribute('aria-label','Вид ошибки соперника');errSel.style.cssText='grid-column:1/-1;width:100%;min-height:44px';
+    [['','Ошибка соперника…']].concat(HOWS.slice(3)).forEach(function(h){var o=document.createElement('option');o.value=h[0];o.textContent=h[1];errSel.appendChild(o);});
+    errSel.value=d&&d.how==='err'?detailChoice(d):'';errSel.addEventListener('change',function(){if(errSel.value)setDetail('how',errSel.value);else if(d&&d.how==='err')setDetail('how',detailChoice(d));});how.appendChild(errSel);
+    if(d&&d.how==='err'){var ep=document.createElement('input');ep.maxLength=32;ep.placeholder='Игрок, допустивший ошибку';ep.setAttribute('aria-label','Игрок соперника, допустивший ошибку');ep.value=d.errPlayer||'';ep.style.cssText='width:100%;min-height:40px;grid-column:1/-1';ep.addEventListener('change',function(){if(ep.value.trim()!==(d.errPlayer||''))setDetail('errPlayer',ep.value.trim());});pl.appendChild(ep);R[1-t].forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent=x;b.setAttribute('aria-pressed',d.errPlayer===x?'true':'false');b.addEventListener('click',function(){setDetail('errPlayer',x);});pl.appendChild(b);});}
+    if(!d||d.how!=='err')R[t].forEach(function(x){
       var b = document.createElement('button'); b.type = 'button'; b.textContent = x;
       b.setAttribute('aria-pressed', d && d.pl===x ? 'true' : 'false');
       b.addEventListener('click', function(){ setDetail('pl', x); });
@@ -513,11 +524,11 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
   function setDetail(field, val){
     var last = lastNoQ(); if(!last) return;
     if(last.k==='d'){
-      if(last[field]===val) delete last[field]; else last[field] = val;
+      if(field==='how')setHow(last,detailChoice(last)===val?'':val);else if(last[field]===val)delete last[field];else last[field]=val;
       if(!last.pl && !last.how) S.events.splice(S.events.indexOf(last),1);
       save(); render(); buzz();
     } else if(last.k==='p'){
-      var e = {k:'d', team:last.team, wall:Date.now()}; e[field] = val; S.events.push(e); save(); render(); buzz();
+      var e = {k:'d', team:last.team, wall:Date.now()}; if(field==='how')setHow(e,val);else e[field]=val; S.events.push(e); save(); render(); buzz();
     }
   }
   function renderMini(st, n){
@@ -563,11 +574,12 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     if(st.cur[0]!==st.cur[1]){ S.events.push({k:'e', wall:Date.now()}); }
   }
   function liteStats(){
-    var T = {pts:[0,0], run:[0,0], lead:[0,0], hold:[0,0], holdN:[0,0], so:[0,0], soN:[0,0], tmo:[0,0]}, cur = [], srv = null;
+    var T = {pts:[0,0], run:[0,0], lead:[0,0], hold:[0,0], holdN:[0,0], so:[0,0], soN:[0,0], tmo:[0,0],err:[0,0],errorKinds:errorCounts()}, cur = [], srv = null;
     function fin(){
       var A = 0, B = 0, rt = null, run = 0;
       cur.forEach(function(r){
         if(r.t===0) A++; else B++;
+        if(r.how==='err'){T.err[1-r.t]++;countError(T.errorKinds,1-r.t,r.errType);}
         if(rt===r.t) run++; else { rt = r.t; run = 1; }
         if(run>T.run[r.t]) T.run[r.t] = run;
         var d = A-B; if(d>T.lead[0]) T.lead[0] = d; if(-d>T.lead[1]) T.lead[1] = -d;
@@ -578,6 +590,7 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     S.events.forEach(function(e){
       if(e.k==='v') srv = e.team;
       else if(e.k==='p'){ cur.push({t:e.team, s:srv}); srv = e.team; }
+      else if(e.k==='d'){var q=cur[cur.length-1];if(q&&q.t===e.team){q.how=e.how;q.errType=e.errType;}}
       else if(e.k==='m'){ for(var i=cur.length-1;i>=0;i--){ if(cur[i].t===e.team){ cur.splice(i,1); break; } } }
       else if(e.k==='t') T.tmo[e.team]++;
       else if(e.k==='e'){ fin(); srv = null; }
@@ -626,6 +639,7 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     if(!T.pts[0] && !T.pts[1]){ el.hidden = true; return; }
     var rows = [['Очки', T.pts[0], T.pts[1]], ['Лучшая серия', T.run[0]+':0', T.run[1]+':0'], ['Макс. отрыв', '+'+T.lead[0], '+'+T.lead[1]],
       ['Своя подача', pc(T.hold[0],T.holdN[0]), pc(T.hold[1],T.holdN[1])], ['Прием', pc(T.so[0],T.soN[0]), pc(T.so[1],T.soN[1])], ['Тайм-ауты', T.tmo[0], T.tmo[1]]];
+    rows.push(['Очки за ошибки соперника',pc(T.err[1],T.pts[0]),pc(T.err[0],T.pts[1])]);rows.push(['Ошибки (отмеченные)',T.err[0],T.err[1]]);T.errorKinds.forEach(function(x){if(x.n[0]+x.n[1])rows.push(['Ошибка · '+x.label,x.n[0],x.n[1]]);});
     rows.forEach(function(r){
       [['l',r[1]],['m',r[0]],['r',r[2]]].forEach(function(k){ var d = document.createElement('div'); d.className = k[0]; d.textContent = String(k[1]); el.appendChild(d); });
     });
@@ -649,13 +663,13 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
   }
   function edApply(i, field, val){
     var j = edDetailIdx(i), ev = S.events;
-    if(j<0){ if(!val) return; var d = {k:'d', team:ev[i].team, wall:ev[i].wall+1}; d[field] = val; ev.splice(i+1, 0, d); }
-    else { var x = ev[j]; if(val) x[field] = val; else delete x[field]; if(!x.pl && !x.how) ev.splice(j,1); }
+    if(j<0){ if(!val) return; var d = {k:'d', team:ev[i].team, wall:ev[i].wall+1}; if(field==='how')setHow(d,val);else d[field]=val; ev.splice(i+1, 0, d); }
+    else { var x = ev[j]; if(field==='how')setHow(x,val);else if(val)x[field]=val;else delete x[field]; if(!x.pl && !x.how) ev.splice(j,1); }
     save(); renderEd(); showStats(); showPlayers();
   }
   function renderEd(){
     var box = $('edBox'), list = $('edList'), R = S.rost || [[],[]], pts = edPoints();
-    var any = R[0].length+R[1].length>0 && pts.length>0;
+    var any = pts.length>0;
     box.hidden = !any; if(!any) return;
     list.textContent = '';
     var lastSet = 0;
@@ -666,13 +680,13 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
       var hd = document.createElement('div'); hd.className = 'ed-h'; hd.textContent = p.a+':'+p.b+' · очко '+S.teams[p.team]; row.appendChild(hd);
       var sh = document.createElement('select'); sh.setAttribute('aria-label','Тип очка '+p.a+':'+p.b);
       [['','— тип —']].concat(HOWS).forEach(function(h){ var o = document.createElement('option'); o.value = h[0]; o.textContent = h[1]; sh.appendChild(o); });
-      sh.value = dt.how || ''; sh.addEventListener('change', function(){ edApply(p.i, 'how', sh.value); });
+      sh.value = detailChoice(dt); sh.addEventListener('change', function(){ edApply(p.i, 'how', sh.value); });
       var sp = document.createElement('select'); sp.setAttribute('aria-label','Игрок '+p.a+':'+p.b);
       var o0 = document.createElement('option'); o0.value = ''; o0.textContent = '— игрок —'; sp.appendChild(o0);
       R[p.team].forEach(function(x){ var o = document.createElement('option'); o.value = x; o.textContent = x; sp.appendChild(o); });
       if(dt.pl && R[p.team].indexOf(dt.pl)<0){ var o1 = document.createElement('option'); o1.value = dt.pl; o1.textContent = dt.pl; sp.appendChild(o1); }
-      sp.value = dt.pl || ''; sp.addEventListener('change', function(){ edApply(p.i, 'pl', sp.value); });
-      row.appendChild(sh); row.appendChild(sp); list.appendChild(row);
+      sp.disabled=dt.how==='err';sp.value = dt.how==='err'?'':(dt.pl || ''); sp.addEventListener('change', function(){ edApply(p.i, 'pl', sp.value); });
+      row.appendChild(sh);if(dt.how==='err'){var ep=document.createElement('input');ep.maxLength=32;ep.placeholder='Игрок, допустивший ошибку';ep.value=dt.errPlayer||'';ep.addEventListener('change',function(){edApply(p.i,'errPlayer',ep.value.trim());});row.appendChild(ep);}else row.appendChild(sp); list.appendChild(row);
     });
   }
   function showDone(){
@@ -690,7 +704,7 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     var prev = S.startedAt, e = [];
     S.events.forEach(function(x){
       var t = (x.k==='p'||x.k==='m'||x.k==='v'||x.k==='r'||x.k==='l'||x.k==='t'||x.k==='d') ? x.team : 0, row = [x.k, t, x.wall-prev];
-      if(x.k==='r') row.push(x.d>0 ? 1 : -1); else if(x.k==='l') row.push(x.lu.slice()); else if(x.k==='d') row.push([x.pl||'', x.how||'']);
+      if(x.k==='r') row.push(x.d>0 ? 1 : -1); else if(x.k==='l') row.push(x.lu.slice()); else if(x.k==='d') row.push([x.pl||'', x.how||'', x.errType||'',x.errPlayer||'']);
       e.push(row); prev = x.wall;
     });
     var json = JSON.stringify({t:S.teams, c:[S.bo,25,15], s:S.startedAt, e:e});
@@ -704,7 +718,7 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     return new URL('./', location.href).href + '#m=' + pre + '.' + b64u(bytes);
   }
   function matchFile(){
-    var evs = S.events.map(function(x){ var o = {k:x.k, wall:x.wall}; if(x.k==='p'||x.k==='m'||x.k==='v'||x.k==='r'||x.k==='l'||x.k==='t'||x.k==='d') o.team = x.team; if(x.k==='d'){ if(x.pl) o.pl = x.pl; if(x.how) o.how = x.how; } if(x.k==='r') o.d = x.d>0 ? 1 : -1; if(x.k==='l') o.lu = x.lu.slice(); return o; });
+    var evs = S.events.map(function(x){ var o = {k:x.k, wall:x.wall}; if(x.k==='p'||x.k==='m'||x.k==='v'||x.k==='r'||x.k==='l'||x.k==='t'||x.k==='d') o.team = x.team; if(x.k==='d'){ if(x.pl) o.pl = x.pl; if(x.how) o.how = x.how; if(x.how==='err'){if(errorType(x.errType))o.errType=errorType(x.errType);if(x.errPlayer)o.errPlayer=String(x.errPlayer).trim().slice(0,32);} } if(x.k==='r') o.d = x.d>0 ? 1 : -1; if(x.k==='l') o.lu = x.lu.slice(); return o; });
     return {app:'volleyball-scoreboard', v:1, teams:S.teams.map(function(n){ return {name:n}; }), cfg:{bestOf:S.bo, setPts:25, decPts:15}, startedAt:S.startedAt, events:evs, offset:0, res:1};
   }
   function safe(n){ return String(n).toLowerCase().replace(/[^0-9a-zа-яё]+/g,'_').replace(/^_+|_+$/g,'').slice(0,18) || 'x'; }

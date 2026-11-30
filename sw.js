@@ -1,5 +1,5 @@
 // Кэширует файлы приложения, чтобы оно открывалось в зале без интернета.
-const CACHE = 'tablo-v66-moments-editor';
+const CACHE = 'tablo-v69-error-analysis';
 const ASSETS = [
   "./",
   "index.html",

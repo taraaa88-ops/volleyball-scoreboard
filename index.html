@@ -230,6 +230,19 @@ th{position:sticky;top:0;background:var(--surface);color:var(--muted);font-weigh
 code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}
 
 @media (prefers-reduced-motion:reduce){.rec{animation:none}.num{transition:none}}
+
+/* Collapsible workspace: original cards remain mounted with their original IDs. */
+.fold-section > section.card{border:0;padding:0;background:transparent;border-radius:0;margin-top:10px}
+.fold-section > section:not(.card){margin-top:12px}
+.fold-section:has(> section[hidden]){display:none!important}
+.fold-section > summary,.fold-settings > summary{cursor:pointer;font-weight:600;min-height:30px;line-height:1.5;overflow-wrap:anywhere}
+.fold-settings{display:block;border:1px solid var(--line);border-radius:10px;padding:12px}
+.fold-settings[open] > fieldset{margin-top:12px}
+.fold-section > summary::marker,.fold-settings > summary::marker{color:var(--muted)}
+.error-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.error-picker{border:1px solid #53627c;border-radius:14px;padding:16px;width:min(420px,calc(100% - 28px));max-height:90vh;overflow:auto;background:#18243a;color:#f1f5ff}.error-picker .note{color:#c7d3e8}.error-picker::backdrop{background:rgba(0,0,0,.65)}.error-picker-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.error-picker-grid .btn{min-height:44px;height:auto;white-space:normal;padding:8px}.error-breakdown{width:100%;border-collapse:collapse;table-layout:fixed;margin:8px 0;font-size:14px}.error-breakdown th,.error-breakdown td{padding:6px 4px;border-bottom:1px solid rgba(128,144,174,.28);overflow-wrap:anywhere;text-align:center}.error-breakdown th:first-child,.error-breakdown td:first-child{text-align:left;width:46%}.error-actions .btn{height:auto;min-height:44px;white-space:normal;padding:6px 8px;overflow-wrap:anywhere}
+.swapped .error-actions > :first-child{order:2}
+.cta-preview{display:block;width:100%;height:auto;background:#46505e;border-radius:8px}
 </style>
 </head>
 <body>
@@ -243,324 +256,10 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       <img class="logo" id="logo" alt="Логотип клуба 6х6" hidden>
     </div>
     <p id="syncNote"></p>
+    <div class="row"><button class="btn small" type="button" id="jumpScore">К счёту</button><button class="btn small" type="button" id="jumpClock">К таймеру</button></div>
   </header>
 
-  <section class="card clock" aria-label="Таймер видео">
-    <div class="clock-main">
-      <span class="rec" id="recDot" hidden></span>
-      <output id="clockOut" class="clock-time idle">00:00:00</output>
-    </div>
-    <button id="clockBtn" class="btn recbtn" type="button">Старт записи</button>
-    <div class="row spd" id="spdRow" role="group" aria-label="Скорость просмотра видео">
-      <span class="note" style="flex-basis:100%">Скорость видео, которое вы смотрите:</span>
-      <button class="btn small" type="button" data-sp="0" aria-label="Пауза">&#10074;&#10074;</button>
-      <button class="btn small" type="button" data-sp="0.5">0,5×</button>
-      <button class="btn small" type="button" data-sp="1">1×</button>
-      <button class="btn small" type="button" data-sp="1.5">1,5×</button>
-      <button class="btn small" type="button" data-sp="2">2×</button>
-      <button class="btn small" type="button" data-sp="3">3×</button>
-      <button class="btn small" type="button" data-sp="4">4×</button>
-    </div>
-    <div class="row" id="allSpdRow" role="group" aria-label="Исправить скорость всего матча">
-      <span class="note" style="flex-basis:100%">Посчитали на обычной скорости, а видео смотрели быстрее? Весь матч был на:</span>
-      <button class="btn small" type="button" data-all="1">1×</button>
-      <button class="btn small" type="button" data-all="1.5">1,5×</button>
-      <button class="btn small" type="button" data-all="2">2×</button>
-      <button class="btn small" type="button" data-all="3">3×</button>
-      <button class="btn small" type="button" data-all="4">4×</button>
-    </div>
-    <div class="row">
-      <button class="btn small" id="preBtn" type="button">+30 с в начало (0 : 0)</button>
-      <span class="note">Сдвиг: <output class="js-off">0 с</output></span>
-    </div>
-    <details class="how">
-      <summary>Как это работает</summary>
-      <p class="note"><b>Скорость видео.</b> Пересматриваете запись в ускорении? Выберите скорость плеера до «Старт записи» и меняйте ее вместе с плеером. «Пауза» нажмите, когда остановили видео. Табло запоминает время по самому видео, поэтому на обычной скорости все совпадет.</p>
-      <p class="note"><b>+30 с в начало.</b> Включили камеру раньше, чем нажали «Старт записи»? Добавьте запас: табло покажет 0 : 0 первые 30 секунд, и все очки сдвинутся на столько же. Нажмите несколько раз, чтобы добавить больше.</p>
-    </details>
-    <p class="clock-hint" id="clockHint">Нажмите «Старт записи» в тот момент, когда начинаете снимать видео.</p>
-  </section>
-
-  <section id="scoreSec" aria-label="Счет" style="display:flex;flex-direction:column;gap:10px">
-    <div class="names">
-      <div class="nw" id="wrapA">
-        <label class="sr-only" for="nameA">Название первой команды</label>
-        <input id="nameA" class="name a" maxlength="24" autocomplete="off" spellcheck="false">
-        <button class="nd" id="ddA" type="button" aria-label="Выбрать нашу команду из списка" aria-expanded="false">&#9662;</button>
-        <div class="nl" id="listA" role="listbox"></div>
-      </div>
-      <div class="nw" id="wrapB">
-        <label class="sr-only" for="nameB">Название второй команды</label>
-        <input id="nameB" class="name b" maxlength="24" autocomplete="off" spellcheck="false">
-        <button class="nd" id="ddB" type="button" aria-label="Выбрать команду соперников из списка" aria-expanded="false">&#9662;</button>
-        <div class="nl" id="listB" role="listbox"></div>
-      </div>
-    </div>
-    <div class="tiles">
-      <button class="tile a" id="tileA" type="button"><span class="num" id="scoreA">0</span><span class="plus">+1 ОЧКО</span></button>
-      <button class="tile b" id="tileB" type="button"><span class="num" id="scoreB">0</span><span class="plus">+1 ОЧКО</span></button>
-    </div>
-    <div class="serves">
-      <div class="ctl">
-        <button class="serve" id="srvA" type="button" aria-pressed="false"><i></i><span id="srvAt">Подача</span></button>
-        <button class="minus a" id="minA" type="button">−1</button>
-      </div>
-      <div class="ctl">
-        <button class="serve" id="srvB" type="button" aria-pressed="false"><i></i><span id="srvBt">Подача</span></button>
-        <button class="minus b" id="minB" type="button">−1</button>
-      </div>
-    </div>
-    <div class="courts">
-      <div class="court a" id="courtA" role="img"></div>
-      <div class="court b" id="courtB" role="img"></div>
-    </div>
-    <button class="btn" id="disBtn" type="button" style="width:100%;margin-top:8px">Спорный мяч <b id="disN">0</b></button>
-    <div class="tmrow">
-      <button class="btn tmo" id="tmoA" type="button">Тайм-аут <b id="tmnA">0/2</b></button>
-      <button class="btn tmo" id="tmoB" type="button">Тайм-аут <b id="tmnB">0/2</b></button>
-    </div>
-    <p class="hint" id="serveHint" hidden>Нажмите «Подача» у команды, которая подает первой: так поворот считается верно.</p>
-    <button class="btn swap" id="swapBtn" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15"/><path d="M15 4l4 4-4 4"/><path d="M20 16H5"/><path d="M9 12l-4 4 4 4"/></svg>
-      Поменять стороны
-    </button>
-    <p class="status" id="status"></p>
-    <div id="viewerInsights" hidden aria-live="polite" style="background:var(--surface);border:1px solid var(--line);padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.55;margin-top:10px"></div>
-    <div class="chips" id="chips"></div>
-    <div class="banner" id="banner" hidden>
-      <strong id="bannerText"></strong>
-      <button class="btn primary small" id="bannerBtn" type="button">Завершить сет</button>
-      <button class="btn primary small" id="contBtn" type="button" hidden>Играть дальше</button>
-    </div>
-  </section>
-
-  <section class="card" id="ngCard" aria-label="Турнир: следующая игра">
-    <button class="btn" id="ngBtn" type="button">Следующая игра турнира</button>
-    <div id="ngPanel" hidden style="display:flex;flex-direction:column;gap:10px">
-      <p class="note">Счет и сеты начнутся с нуля, а запись и время продолжатся. Названия на табло сменятся с этого момента, прошлые игры останутся как были.</p>
-      <label for="ngTeams">Команды турнира (по желанию, через запятую)</label>
-      <input id="ngTeams" class="field" type="text" maxlength="200" placeholder="Например: ПАНТЕОН, МВК, REMIX, Ника" autocomplete="off">
-      <label for="ngA">Синяя команда</label>
-      <select id="ngA" class="field"></select>
-      <input id="ngAt" class="field" type="text" maxlength="24" placeholder="Название команды" autocomplete="off" hidden>
-      <label for="ngB">Розовая команда</label>
-      <select id="ngB" class="field"></select>
-      <input id="ngBt" class="field" type="text" maxlength="24" placeholder="Название команды" autocomplete="off" hidden>
-      <div class="btns">
-        <button class="btn primary" id="ngGo" type="button" disabled>Начать игру</button>
-        <button class="btn" id="ngCancel" type="button">Отмена</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="card" id="cloudCard" aria-label="Облако игр">
-    <h2>Облако игр</h2>
-    <p class="note">Все игры сохраняются в вашу Google-таблицу и открываются с любого телефона или компьютера. Подключение один раз (инструкция в README, раздел «Облако игр»).</p>
-    <div id="cloudSetup" style="display:flex;flex-direction:column;gap:8px">
-      <label for="cloudUrl">Адрес веб-приложения (кончается на /exec)</label>
-      <input class="field" id="cloudUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
-      <label for="cloudKey">Пароль (KEY из Code.gs)</label>
-      <input class="field" id="cloudKey" type="password" autocomplete="off">
-      <button class="btn" id="cloudConnect" type="button">Подключить облако</button>
-    </div>
-    <div id="cloudOn" style="display:flex;flex-direction:column;gap:8px" hidden>
-      <p id="cloudState" style="font-size:14px;font-weight:500"></p>
-      <div class="arch" id="cloudList"></div>
-      <button class="btn" id="cloudRefresh" type="button">Обновить список</button>
-      <button class="btn" id="cloudPushAll" type="button">Отправить в облако текущую игру и архив</button>
-      <button class="btn" id="cloudAn" type="button">Взять все игры из облака в аналитику сезона</button>
-      <button class="btn" id="cloudLink" type="button">Ссылка для другого устройства</button>
-      <input id="cloudLinkBox" class="field" type="text" readonly hidden aria-label="Ссылка для подключения облака">
-      <button class="btn" id="cloudOff" type="button">Отключить облако</button>
-    </div>
-    <p id="msgCloud" role="status" aria-live="polite" style="min-height:20px;font-size:14px;font-weight:500"></p>
-  </section>
-
-  <section class="card" id="archCard" aria-label="Архив матчей">
-    <h2>Архив матчей</h2>
-    <p class="note">Две игры сразу: «Новый матч» откладывает текущий сюда, «Открыть» возвращает.</p>
-    <button class="btn" id="newBtn2" type="button">Новый матч</button>
-    <div class="arch" id="archList"></div>
-    <button class="btn" id="archImport" type="button">Загрузить матч в архив из файла</button>
-    <input type="file" id="archFile" accept=".json,application/json" multiple hidden>
-        <p id="msgArch" role="status" aria-live="polite" style="min-height:20px;font-size:14px;font-weight:500"></p>
-  </section>
-
-  <section class="card" id="styleCard" aria-label="Оформление команд">
-    <h2>Оформление команд</h2>
-    <p class="note">Цвет и логотип запоминаются за названием команды и сами подставляются во все ее матчи: в табло, итоги сета, статистику и заставку.</p>
-    <div class="stl" id="stlA"></div>
-    <div class="stl" id="stlB"></div>
-    <h3 style="margin:14px 0 4px;font-size:16px">Составы с сайта лиги</h3>
-    <p class="note">Откройте страницу команды на сайте лиги, выделите весь текст (Ctrl+A), скопируйте и вставьте сюда. Можно вставить сразу несколько команд подряд. Состав запишется в формате «Фамилия И.».</p>
-    <textarea id="impTxt" class="field" rows="4" style="width:100%;padding:8px 10px;min-height:90px" placeholder="Вставьте сюда текст страницы команды"></textarea>
-    <input id="impName" class="field" type="text" maxlength="30" autocomplete="off" placeholder="Название команды (только если не определилось само)" style="width:100%;margin-top:6px">
-    <button class="btn" id="impBtn" type="button" style="margin-top:6px">Загрузить составы</button>
-    <p id="impMsg" role="status" aria-live="polite" style="min-height:20px;font-size:14px;font-weight:500"></p>
-    <h3 style="margin:14px 0 4px;font-size:16px">Тема табло</h3>
-    <div class="sw-row" id="thRow" role="group" aria-label="Тема табло">
-      <button type="button" class="btn small" data-th="dark" aria-pressed="false">Тёмная</button>
-      <button type="button" class="btn small" data-th="light" aria-pressed="false">Светлая</button>
-      <button type="button" class="btn small" data-th="club" aria-pressed="false">Клубная</button>
-      <button type="button" class="btn small" data-th="gta" aria-pressed="false">GTA 6</button>
-    </div>
-    <h3 style="margin:14px 0 4px;font-size:16px">Афиша в стиле GTA 6</h3>
-    <div class="sw-row" style="flex-wrap:wrap">
-      <input id="pzTitle" class="field" maxlength="24" placeholder="Заголовок (VICE CITY)" style="flex:1 1 45%">
-      <input id="pzSub" class="field" maxlength="30" placeholder="Подзаголовок (VOLLEYBALL NIGHT)" style="flex:1 1 45%">
-      <input id="pzWhen" class="field" maxlength="40" placeholder="Когда: СРЕДА · 19:00" style="flex:1 1 45%">
-      <input id="pzWhere" class="field" maxlength="50" placeholder="Где: зал, адрес" style="flex:1 1 45%">
-    </div>
-    <button class="btn" id="pzBtn" type="button" style="margin-top:6px">Скачать афишу (PNG)</button>
-    <h3 style="margin:14px 0 4px;font-size:16px">Цвета статистики игроков</h3>
-    <div class="sw-row" id="hcRow">
-      <label class="chk" style="gap:6px"><input type="color" id="hcAtk" aria-label="Цвет атаки"><span>Атака</span></label>
-      <label class="chk" style="gap:6px"><input type="color" id="hcBlk" aria-label="Цвет блока"><span>Блок</span></label>
-      <label class="chk" style="gap:6px"><input type="color" id="hcAce" aria-label="Цвет эйса"><span>Эйс</span></label>
-      <button type="button" class="btn small" id="hcReset">Сбросить</button>
-    </div>
-    <p class="note">Цвета полосок на карточке «Игроки матча». Менять можно в любой момент, видео соберётся с новыми цветами.</p>
-    <h3 style="margin:14px 0 4px;font-size:16px">Бегущая строка</h3>
-    <label class="chk"><input type="checkbox" id="tkOn"><span>Показывать строку на карточках (заставка, итоги, статистика)</span></label>
-    <textarea id="tkText" class="field" rows="3" maxlength="600" style="width:100%;padding:8px 10px;min-height:76px" placeholder="Каждая строка идет через точку. Например:&#10;Следующая игра в субботу в 19:00&#10;Спасибо партнеру клуба"></textarea>
-    <p class="note">В архиве «Табло без видео» лежит еще <code>ticker.png</code> и скрипт <code>make_ticker.bat / make_ticker.sh</code>: он делает бегущую строку <code>ticker_scroll.mov</code> с прозрачным фоном на всю длину видео.</p>
-  </section>
-
-  <section class="card" id="schedCard" aria-label="Расписание матчей">
-    <h2>Расписание матчей</h2>
-    <p class="note" id="schedSoon" hidden></p>
-    <div class="sched-form">
-      <input class="field" id="scAt" type="datetime-local" aria-label="Дата и время">
-      <input class="field" id="scA" list="scTeams" maxlength="24" placeholder="Наша команда" autocomplete="off">
-      <input class="field" id="scB" list="scTeams" maxlength="24" placeholder="Соперник" autocomplete="off">
-      <input class="field" id="scNote" maxlength="60" placeholder="Место или заметка (по желанию)" autocomplete="off">
-      <datalist id="scTeams"></datalist>
-      <button class="btn" id="scAdd" type="button">Добавить в расписание</button>
-    </div>
-    <div class="arch" id="scList"></div>
-    <button class="btn" id="scIcsAll" type="button">Все игры в календарь (.ics)</button>
-    <details id="schPastBox" class="note" style="margin:6px 0">
-      <summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Прошедшие игры и явка</summary>
-      <div id="scPast" class="arch"></div>
-      <div id="scAtt"></div>
-    </details>
-    <p id="msgSched" role="status" aria-live="polite" style="min-height:20px;font-size:14px;font-weight:500"></p>
-  </section>
-
-  <section class="card" id="statCard" aria-label="Статистика матча" hidden>
-    <h2>Статистика матча</h2>
-    <canvas id="statCv" style="width:100%;height:auto;border-radius:12px;display:block" role="img" aria-label="Статистика матча"></canvas>
-    <p class="note">Серии, отрывы, очки на своей подаче и в приеме, тайм-ауты, смены лидера. Картинку можно выложить в соцсети; в видео она сама появляется после итога матча.</p>
-    <button class="btn" id="statBtn" type="button">Скачать статистику (PNG)</button>
-  </section>
-
-  <section class="card" id="anCard" aria-label="Аналитика сезона" hidden>
-    <h2>Аналитика сезона</h2>
-    <label for="anTeam" class="note">Команда</label>
-    <select id="anTeam" class="field" style="width:100%"></select>
-    <div id="anOut"></div>
-    <p class="note" id="anNote"></p>
-    <button class="btn" id="wkBtn" type="button">Скачать «Матчи недели» (PNG)</button>
-    <p class="note">Данные берутся из текущей игры и архива матчей; при подключенном облаке можно добавить все игры оттуда (кнопка в карточке «Облако игр»).</p>
-  </section>
-
-  <section class="card" id="momCard" aria-label="Яркие моменты" hidden>
-    <h2>Яркие моменты <span class="muted" id="momCount"></span></h2>
-    <p class="note">Выбирайте события и границы фрагментов для нарезки. Время считается по видео с учетом сдвига. Настройки не меняют счет или основное табло.</p>
-    <details class="how" id="momSettings"><summary>Настроить яркие моменты</summary>
-      <div class="row" style="margin-top:10px"><label for="momMinRun">Минимальная серия (очков)</label><input id="momMinRun" class="field" type="number" min="2" max="50" step="1" style="width:90px"></div>
-      <div class="row"><label for="momTopN">Количество моментов в топе</label><input id="momTopN" class="field" type="number" min="1" max="100" step="1" style="width:90px"></div>
-      <p class="note">Для каждого типа: секунды до первого и после последнего события. У серии включаются все очки между ними.</p>
-      <div id="momTypeSettings"></div>
-      <div class="btns"><button type="button" class="btn" id="momApply">Применить настройки</button><button type="button" class="btn" id="momDefault">Вернуть исходные настройки</button></div>
-    </details>
-    <div class="btns" style="margin-top:10px"><button type="button" class="btn" id="momSelectAll">Включить все найденные</button><button type="button" class="btn" id="momSelectNone">Исключить все найденные</button><button type="button" class="btn" id="momResetEdits">Сбросить ручные правки</button></div>
-    <p class="note">Снимите галочку у ненужного момента; в «Редактировать» можно изменить название, начало и конец. Экспортируются только отмеченные. Настройки и правки сохраняются в этом браузере, отдельно от файла матча.</p>
-    <details class="how"><summary>Добавить свой момент</summary><div class="row" style="margin-top:10px"><label>Начало (с)<input id="momNewStart" class="field" type="number" min="0" step="0.1" style="width:100%"></label><label>Конец (с)<input id="momNewEnd" class="field" type="number" min="0" step="0.1" style="width:100%"></label></div><label>Название<input id="momNewLabel" class="field" type="text" maxlength="150" style="width:100%" placeholder="Красивый розыгрыш"></label><button class="btn" id="momAdd" type="button" style="margin-top:8px">Добавить момент</button></details>
-    <p id="momStatus" class="note" role="status" aria-live="polite"></p>
-    <div id="momList"></div>
-    <div class="btns">
-      <button class="btn" id="momCopy" type="button">Скопировать список</button>
-      <button class="btn" id="momCsv" type="button">Скачать список (CSV)</button>
-      <button class="btn" id="momEdl" type="button">Скачать метки для DaVinci (EDL)</button>
-      <button class="btn" id="momTop" type="button">Скопировать топ-5 моментов для ролика</button>
-    </div>
-    <p class="note">В DaVinci: правая кнопка по таймлайну в медиапуле, Timelines, Import, Timeline Markers from EDL. Если ваш таймлайн начинается не с 00:00:00:00 (часто с 01:00:00:00), метки лягут со сдвигом на этот час: сдвиньте их вручную.</p>
-  </section>
-
-  <section class="card" id="mcCard" aria-label="Карточка матча" hidden>
-    <h2>Карточка матча</h2>
-    <canvas id="mcCv" style="width:100%;height:auto;border-radius:12px;display:block" role="img" aria-label="Карточка матча"></canvas>
-    <p class="note">Итог матча одной картинкой: счет по сетам, график хода матча с самой длинной серией, лучший игрок и главные факты. Для чата команды и соцсетей.</p>
-    <div class="row">
-      <button class="btn" id="mcBtnV" type="button">Скачать для телефона (1080×1350)</button>
-      <button class="btn" id="mcBtnH" type="button">Скачать широкую (1920×1080)</button>
-      <button class="btn" id="mcTxt" type="button">Скопировать текст для поста</button>
-      <button class="btn" id="rpBtn" type="button">Скопировать отчет тренеру</button>
-      <button class="btn" id="mvBtn" type="button" hidden>Скачать карточку лучшего игрока (1080×1350)</button>
-    </div>
-  </section>
-
-  <section class="card" id="plCard" aria-label="Игроки матча" hidden>
-    <h2>Игроки матча</h2>
-    <canvas id="plCv" style="width:100%;height:auto;border-radius:12px;display:block" role="img" aria-label="Игроки матча"></canvas>
-    <p class="note">Данные приходят из простой страницы: в ней можно указать состав и после очка отметить, кто забил и как. MVP считается по очкам.</p>
-    <button class="btn" id="plBtn" type="button">Скачать игроков (PNG)</button>
-  </section>
-
-  <section class="card">
-    <h2>Табло на видео</h2>
-    <div class="checker"><canvas id="board" role="img" aria-label="Табло с текущим счетом"></canvas></div>
-    <p class="note">Прозрачный фон. Такая картинка будет накладываться на видео и менять счет в нужные секунды.</p>
-  </section>
-
-  <details class="card" id="logBox">
-    <summary>Журнал очков <span class="muted" id="logCount"></span></summary>
-    <div class="log-scroll" style="margin-top:12px">
-      <table>
-        <thead><tr><th>Время видео</th><th>Счет</th><th>Событие</th><th>Кто забил</th><th></th></tr></thead>
-        <tbody id="logBody"></tbody>
-      </table>
-    </div>
-  </details>
-
-  <section class="card" aria-label="Монтаж в DaVinci Resolve">
-    <div class="rs-head">
-      <h2>Монтаж в DaVinci Resolve</h2>
-      <span class="tag">лучше с компьютера</span>
-    </div>
-    <p class="note">Скачайте проект. В DaVinci Resolve он откроется сразу с вашим видео на дорожке V1 и табло на дорожке V2, счет будет меняться в нужные секунды.</p>
-
-    <div class="rs-step">
-      <h3><span class="rs-n">1</span>Какое у вас видео</h3>
-      <div class="rs-grid">
-        <fieldset class="fld"><legend>Разрешение</legend>
-          <div class="seg">
-            <label><input type="radio" name="rq" value="720"><span>720p</span></label>
-            <label><input type="radio" name="rq" value="1080"><span>1080p</span></label>
-            <label><input type="radio" name="rq" value="4k"><span>4K</span></label>
-          </div>
-        </fieldset>
-        <fieldset class="fld"><legend>Положение кадра</legend>
-          <div class="seg">
-            <label><input type="radio" name="ro" value="h"><span>Горизонтально</span></label>
-            <label><input type="radio" name="ro" value="v"><span>Вертикально</span></label>
-          </div>
-        </fieldset>
-        <div class="fld"><label for="rsFps">Частота кадров</label>
-          <select id="rsFps" class="field">
-            <option value="23.976">23,976</option><option value="24">24</option><option value="25">25</option>
-            <option value="29.97">29,97</option><option value="30">30</option><option value="50">50</option>
-            <option value="59.94">59,94</option><option value="60">60</option>
-          </select>
-        </div>
-        <div class="fld"><label for="rsMin">Длина видео</label>
-          <div class="len">
-            <input id="rsMin" class="field" type="number" inputmode="numeric" min="0" max="600"><span>мин</span>
-            <input id="rsSec" class="field" type="number" inputmode="numeric" min="0" max="59"><span>сек</span>
-          </div>
-        </div>
-        <fieldset class="fld wide"><legend>Оформление табло</legend>
+        <details class="card fold-settings" id="boardSettings"><summary>Оформление табло</summary><fieldset class="fld" aria-label="Оформление табло">
           <label class="chk"><input type="checkbox" id="rsAnim"><span>Анимация при очке</span></label>
           <div class="sub-row"><label for="rsAnimN">Длина анимации</label>
             <select id="rsAnimN" class="field"><option value="3">Короткая, 0,6 с</option><option value="5">Обычная, 1 с</option><option value="8">Длинная, 1,6 с</option></select></div>
@@ -569,6 +268,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
           <label class="chk"><input type="checkbox" id="rsTension"><span>Напряжённая концовка: 22:22, 24:24 и близкий счёт</span></label>
           <label class="chk"><input type="checkbox" id="rsMomentum"><span>Инициатива: кто выиграл больше из последних 10 розыгрышей</span></label>
           <label class="chk"><input type="checkbox" id="rsTimeoutStats"><span>Тайм-аут: 5 розыгрышей до и после</span></label>
+          <label class="chk"><input type="checkbox" id="rsErrorStory"><span>Ошибки команды: зрительская плашка при 5, 8, 11… ошибках одного вида за партию</span></label>
           <label class="chk"><input type="checkbox" id="rsStoryMotion"><span>Плавное появление и исчезновение зрительских плашек</span></label>
           <div class="sub-row"><label for="rsStoryDelay">Плашка после розыгрыша</label>
             <select id="rsStoryDelay" class="field"><option value="0">Без задержки</option><option value="1">Через 1 сек</option><option value="2">Через 2 сек</option></select></div>
@@ -629,6 +329,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
           <label class="chk"><input type="checkbox" id="rsCta"><span>Просьбы к зрителям (лайк, комментарий, подписка) в случайных местах</span></label>
           <div class="sub-row"><label for="rsCtaMin">Примерно раз в, минут</label><input id="rsCtaMin" class="field" type="number" inputmode="numeric" min="1" max="30"></div>
           <textarea id="rsCtaText" class="field" rows="3" maxlength="400" style="width:100%;padding:8px 10px;min-height:70px" placeholder="Свои просьбы, по одной в строке. Если пусто: лайк, комментарий, подписка"></textarea>
+          <details class="how" id="ctaPreviewBox"><summary>Предпросмотр просьб к зрителям</summary><label for="ctaPreviewSelect">Фраза</label><select id="ctaPreviewSelect" class="field" style="width:100%"></select><canvas id="ctaPreview" class="cta-preview" role="img" aria-label="Предпросмотр просьбы на видео"></canvas><p class="note">Формат кадра берётся из настроек видео в разделе монтажа. Длинные фразы автоматически переносятся.</p></details>
           <label class="chk"><input type="checkbox" id="rsIntro"><span>Заставка в начале (логотип появляется с анимацией)</span></label>
           <div class="sub-row"><label for="rsIntroSec">Показывать, секунд</label><input id="rsIntroSec" class="field" type="number" inputmode="numeric" min="2" max="15"></div>
           <label class="chk"><input type="checkbox" id="rsSum"><span>Итог сета после каждой партии</span></label>
@@ -640,7 +341,45 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
           <label for="rsSub" style="margin-top:6px">Подзаголовок заставки (турнир, лига)</label>
           <input id="rsSub" class="field" type="text" maxlength="80" autocomplete="off" placeholder="Например: Любительская лига">
           <p class="note">Заставка и итог сета закрывают видео на несколько секунд, поэтому их вставляют в паузы. Если не нужно, снимите галочки.</p>
+        </fieldset></details>
+
+  <section class="card" aria-label="Монтаж в DaVinci Resolve">
+    <div class="rs-head">
+      <h2>Монтаж в DaVinci Resolve</h2>
+      <span class="tag">лучше с компьютера</span>
+    </div>
+    <p class="note">Скачайте проект. В DaVinci Resolve он откроется сразу с вашим видео на дорожке V1 и табло на дорожке V2, счет будет меняться в нужные секунды.</p>
+
+    <div class="rs-step">
+      <h3><span class="rs-n">1</span>Какое у вас видео</h3>
+      <div class="rs-grid">
+        <fieldset class="fld"><legend>Разрешение</legend>
+          <div class="seg">
+            <label><input type="radio" name="rq" value="720"><span>720p</span></label>
+            <label><input type="radio" name="rq" value="1080"><span>1080p</span></label>
+            <label><input type="radio" name="rq" value="4k"><span>4K</span></label>
+          </div>
         </fieldset>
+        <fieldset class="fld"><legend>Положение кадра</legend>
+          <div class="seg">
+            <label><input type="radio" name="ro" value="h"><span>Горизонтально</span></label>
+            <label><input type="radio" name="ro" value="v"><span>Вертикально</span></label>
+          </div>
+        </fieldset>
+        <div class="fld"><label for="rsFps">Частота кадров</label>
+          <select id="rsFps" class="field">
+            <option value="23.976">23,976</option><option value="24">24</option><option value="25">25</option>
+            <option value="29.97">29,97</option><option value="30">30</option><option value="50">50</option>
+            <option value="59.94">59,94</option><option value="60">60</option>
+          </select>
+        </div>
+        <div class="fld"><label for="rsMin">Длина видео</label>
+          <div class="len">
+            <input id="rsMin" class="field" type="number" inputmode="numeric" min="0" max="600"><span>мин</span>
+            <input id="rsSec" class="field" type="number" inputmode="numeric" min="0" max="59"><span>сек</span>
+          </div>
+        </div>
+
         <div class="fld wide"><label for="rsFile">Имя файла видео</label>
           <input id="rsFile" class="field" type="text" autocomplete="off" spellcheck="false" placeholder="match.mp4">
         </div>
@@ -694,7 +433,6 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       </details>
     </div>
   </section>
-
   <section class="card" aria-label="Табло без видео" id="trkCard">
     <h2>Табло без видео</h2>
     <p class="note">Монтируете видео с камеры сами? Скачайте только табло и положите его на дорожку над своим видео. Разрешение, частота кадров, длина и сдвиг берутся из блока «Монтаж в DaVinci Resolve» выше.</p>
@@ -709,9 +447,334 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       </ol>
     </details>
   </section>
+  <details class="card fold-section" id="clockMenu"><summary>Таймер видео</summary>
+  <section class="card clock" aria-label="Таймер видео">
+    <div class="clock-main">
+      <span class="rec" id="recDot" hidden></span>
+      <output id="clockOut" class="clock-time idle">00:00:00</output>
+    </div>
+    <button id="clockBtn" class="btn recbtn" type="button">Старт записи</button>
+    <div class="row spd" id="spdRow" role="group" aria-label="Скорость просмотра видео">
+      <span class="note" style="flex-basis:100%">Скорость видео, которое вы смотрите:</span>
+      <button class="btn small" type="button" data-sp="0" aria-label="Пауза">&#10074;&#10074;</button>
+      <button class="btn small" type="button" data-sp="0.5">0,5×</button>
+      <button class="btn small" type="button" data-sp="1">1×</button>
+      <button class="btn small" type="button" data-sp="1.5">1,5×</button>
+      <button class="btn small" type="button" data-sp="2">2×</button>
+      <button class="btn small" type="button" data-sp="3">3×</button>
+      <button class="btn small" type="button" data-sp="4">4×</button>
+    </div>
+    <div class="row" id="allSpdRow" role="group" aria-label="Исправить скорость всего матча">
+      <span class="note" style="flex-basis:100%">Посчитали на обычной скорости, а видео смотрели быстрее? Весь матч был на:</span>
+      <button class="btn small" type="button" data-all="1">1×</button>
+      <button class="btn small" type="button" data-all="1.5">1,5×</button>
+      <button class="btn small" type="button" data-all="2">2×</button>
+      <button class="btn small" type="button" data-all="3">3×</button>
+      <button class="btn small" type="button" data-all="4">4×</button>
+    </div>
+    <div class="row">
+      <button class="btn small" id="preBtn" type="button">+30 с в начало (0 : 0)</button>
+      <span class="note">Сдвиг: <output class="js-off">0 с</output></span>
+    </div>
+    <details class="how">
+      <summary>Как это работает</summary>
+      <p class="note"><b>Скорость видео.</b> Пересматриваете запись в ускорении? Выберите скорость плеера до «Старт записи» и меняйте ее вместе с плеером. «Пауза» нажмите, когда остановили видео. Табло запоминает время по самому видео, поэтому на обычной скорости все совпадет.</p>
+      <p class="note"><b>+30 с в начало.</b> Включили камеру раньше, чем нажали «Старт записи»? Добавьте запас: табло покажет 0 : 0 первые 30 секунд, и все очки сдвинутся на столько же. Нажмите несколько раз, чтобы добавить больше.</p>
+    </details>
+    <p class="clock-hint" id="clockHint">Нажмите «Старт записи» в тот момент, когда начинаете снимать видео.</p>
+  </section>
+  </details>
 
+
+  <details class="card fold-section" id="scoreMenu"><summary>Ведение счёта</summary>
+  <section id="scoreSec" aria-label="Счет" style="display:flex;flex-direction:column;gap:10px">
+    <div class="names">
+      <div class="nw" id="wrapA">
+        <label class="sr-only" for="nameA">Название первой команды</label>
+        <input id="nameA" class="name a" maxlength="24" autocomplete="off" spellcheck="false">
+        <button class="nd" id="ddA" type="button" aria-label="Выбрать нашу команду из списка" aria-expanded="false">&#9662;</button>
+        <div class="nl" id="listA" role="listbox"></div>
+      </div>
+      <div class="nw" id="wrapB">
+        <label class="sr-only" for="nameB">Название второй команды</label>
+        <input id="nameB" class="name b" maxlength="24" autocomplete="off" spellcheck="false">
+        <button class="nd" id="ddB" type="button" aria-label="Выбрать команду соперников из списка" aria-expanded="false">&#9662;</button>
+        <div class="nl" id="listB" role="listbox"></div>
+      </div>
+    </div>
+    <div class="tiles">
+      <button class="tile a" id="tileA" type="button"><span class="num" id="scoreA">0</span><span class="plus">+1 ОЧКО</span></button>
+      <button class="tile b" id="tileB" type="button"><span class="num" id="scoreB">0</span><span class="plus">+1 ОЧКО</span></button>
+    </div>
+    <div class="serves">
+      <div class="ctl">
+        <button class="serve" id="srvA" type="button" aria-pressed="false"><i></i><span id="srvAt">Подача</span></button>
+        <button class="minus a" id="minA" type="button">−1</button>
+      </div>
+      <div class="ctl">
+        <button class="serve" id="srvB" type="button" aria-pressed="false"><i></i><span id="srvBt">Подача</span></button>
+        <button class="minus b" id="minB" type="button">−1</button>
+      </div>
+    </div>
+    <div class="error-actions"><button class="btn danger" id="errA" type="button">Ошибка команды 1</button><button class="btn danger" id="errB" type="button">Ошибка команды 2</button></div>
+    <div class="courts">
+      <div class="court a" id="courtA" role="img"></div>
+      <div class="court b" id="courtB" role="img"></div>
+    </div>
+    <button class="btn" id="disBtn" type="button" style="width:100%;margin-top:8px">Спорный мяч <b id="disN">0</b></button>
+    <div class="tmrow">
+      <button class="btn tmo" id="tmoA" type="button">Тайм-аут <b id="tmnA">0/2</b></button>
+      <button class="btn tmo" id="tmoB" type="button">Тайм-аут <b id="tmnB">0/2</b></button>
+    </div>
+    <p class="hint" id="serveHint" hidden>Нажмите «Подача» у команды, которая подает первой: так поворот считается верно.</p>
+    <button class="btn swap" id="swapBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15"/><path d="M15 4l4 4-4 4"/><path d="M20 16H5"/><path d="M9 12l-4 4 4 4"/></svg>
+      Поменять стороны
+    </button>
+    <p class="status" id="status"></p>
+    <div id="viewerInsights" hidden aria-live="polite" style="background:var(--surface);border:1px solid var(--line);padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.55;margin-top:10px"></div>
+    <div class="chips" id="chips"></div>
+    <div class="banner" id="banner" hidden>
+      <strong id="bannerText"></strong>
+      <button class="btn primary small" id="bannerBtn" type="button">Завершить сет</button>
+      <button class="btn primary small" id="contBtn" type="button" hidden>Играть дальше</button>
+    </div>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Следующая игра турнира</summary>
+  <section class="card" id="ngCard" aria-label="Турнир: следующая игра">
+    <button class="btn" id="ngBtn" type="button">Следующая игра турнира</button>
+    <div id="ngPanel" hidden style="display:flex;flex-direction:column;gap:10px">
+      <p class="note">Счет и сеты начнутся с нуля, а запись и время продолжатся. Названия на табло сменятся с этого момента, прошлые игры останутся как были.</p>
+      <label for="ngTeams">Команды турнира (по желанию, через запятую)</label>
+      <input id="ngTeams" class="field" type="text" maxlength="200" placeholder="Например: ПАНТЕОН, МВК, REMIX, Ника" autocomplete="off">
+      <label for="ngA">Синяя команда</label>
+      <select id="ngA" class="field"></select>
+      <input id="ngAt" class="field" type="text" maxlength="24" placeholder="Название команды" autocomplete="off" hidden>
+      <label for="ngB">Розовая команда</label>
+      <select id="ngB" class="field"></select>
+      <input id="ngBt" class="field" type="text" maxlength="24" placeholder="Название команды" autocomplete="off" hidden>
+      <div class="btns">
+        <button class="btn primary" id="ngGo" type="button" disabled>Начать игру</button>
+        <button class="btn" id="ngCancel" type="button">Отмена</button>
+      </div>
+    </div>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Облако игр</summary>
+  <section class="card" id="cloudCard" aria-label="Облако игр">
+    
+    <p class="note">Все игры сохраняются в вашу Google-таблицу и открываются с любого телефона или компьютера. Подключение один раз (инструкция в README, раздел «Облако игр»).</p>
+    <div id="cloudSetup" style="display:flex;flex-direction:column;gap:8px">
+      <label for="cloudUrl">Адрес веб-приложения (кончается на /exec)</label>
+      <input class="field" id="cloudUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+      <label for="cloudKey">Пароль (KEY из Code.gs)</label>
+      <input class="field" id="cloudKey" type="password" autocomplete="off">
+      <button class="btn" id="cloudConnect" type="button">Подключить облако</button>
+    </div>
+    <div id="cloudOn" style="display:flex;flex-direction:column;gap:8px" hidden>
+      <p id="cloudState" style="font-size:14px;font-weight:500"></p>
+      <div class="arch" id="cloudList"></div>
+      <button class="btn" id="cloudRefresh" type="button">Обновить список</button>
+      <button class="btn" id="cloudPushAll" type="button">Отправить в облако текущую игру и архив</button>
+      <button class="btn" id="cloudAn" type="button">Взять все игры из облака в аналитику сезона</button>
+      <button class="btn" id="cloudLink" type="button">Ссылка для другого устройства</button>
+      <input id="cloudLinkBox" class="field" type="text" readonly hidden aria-label="Ссылка для подключения облака">
+      <button class="btn" id="cloudOff" type="button">Отключить облако</button>
+    </div>
+    <p id="msgCloud" role="status" aria-live="polite" style="min-height:20px;font-size:14px;font-weight:500"></p>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Архив матчей</summary>
+  <section class="card" id="archCard" aria-label="Архив матчей">
+    
+    <p class="note">Две игры сразу: «Новый матч» откладывает текущий сюда, «Открыть» возвращает.</p>
+    <button class="btn" id="newBtn2" type="button">Новый матч</button>
+    <div class="arch" id="archList"></div>
+    <button class="btn" id="archImport" type="button">Загрузить матч в архив из файла</button>
+    <input type="file" id="archFile" accept=".json,application/json" multiple hidden>
+        <p id="msgArch" role="status" aria-live="polite" style="min-height:20px;font-size:14px;font-weight:500"></p>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Оформление команд</summary>
+  <section class="card" id="styleCard" aria-label="Оформление команд">
+    
+    <p class="note">Цвет и логотип запоминаются за названием команды и сами подставляются во все ее матчи: в табло, итоги сета, статистику и заставку.</p>
+    <div class="stl" id="stlA"></div>
+    <div class="stl" id="stlB"></div>
+    <h3 style="margin:14px 0 4px;font-size:16px">Составы с сайта лиги</h3>
+    <p class="note">Откройте страницу команды на сайте лиги, выделите весь текст (Ctrl+A), скопируйте и вставьте сюда. Можно вставить сразу несколько команд подряд. Состав запишется в формате «Фамилия И.».</p>
+    <textarea id="impTxt" class="field" rows="4" style="width:100%;padding:8px 10px;min-height:90px" placeholder="Вставьте сюда текст страницы команды"></textarea>
+    <input id="impName" class="field" type="text" maxlength="30" autocomplete="off" placeholder="Название команды (только если не определилось само)" style="width:100%;margin-top:6px">
+    <button class="btn" id="impBtn" type="button" style="margin-top:6px">Загрузить составы</button>
+    <p id="impMsg" role="status" aria-live="polite" style="min-height:20px;font-size:14px;font-weight:500"></p>
+    <h3 style="margin:14px 0 4px;font-size:16px">Тема табло</h3>
+    <div class="sw-row" id="thRow" role="group" aria-label="Тема табло">
+      <button type="button" class="btn small" data-th="dark" aria-pressed="false">Тёмная</button>
+      <button type="button" class="btn small" data-th="light" aria-pressed="false">Светлая</button>
+      <button type="button" class="btn small" data-th="club" aria-pressed="false">Клубная</button>
+      <button type="button" class="btn small" data-th="gta" aria-pressed="false">GTA 6</button>
+    </div>
+    <h3 style="margin:14px 0 4px;font-size:16px">Афиша в стиле GTA 6</h3>
+    <div class="sw-row" style="flex-wrap:wrap">
+      <input id="pzTitle" class="field" maxlength="24" placeholder="Заголовок (VICE CITY)" style="flex:1 1 45%">
+      <input id="pzSub" class="field" maxlength="30" placeholder="Подзаголовок (VOLLEYBALL NIGHT)" style="flex:1 1 45%">
+      <input id="pzWhen" class="field" maxlength="40" placeholder="Когда: СРЕДА · 19:00" style="flex:1 1 45%">
+      <input id="pzWhere" class="field" maxlength="50" placeholder="Где: зал, адрес" style="flex:1 1 45%">
+    </div>
+    <button class="btn" id="pzBtn" type="button" style="margin-top:6px">Скачать афишу (PNG)</button>
+    <h3 style="margin:14px 0 4px;font-size:16px">Цвета статистики игроков</h3>
+    <div class="sw-row" id="hcRow">
+      <label class="chk" style="gap:6px"><input type="color" id="hcAtk" aria-label="Цвет атаки"><span>Атака</span></label>
+      <label class="chk" style="gap:6px"><input type="color" id="hcBlk" aria-label="Цвет блока"><span>Блок</span></label>
+      <label class="chk" style="gap:6px"><input type="color" id="hcAce" aria-label="Цвет эйса"><span>Эйс</span></label>
+      <button type="button" class="btn small" id="hcReset">Сбросить</button>
+    </div>
+    <p class="note">Цвета полосок на карточке «Игроки матча». Менять можно в любой момент, видео соберётся с новыми цветами.</p>
+    <h3 style="margin:14px 0 4px;font-size:16px">Бегущая строка</h3>
+    <label class="chk"><input type="checkbox" id="tkOn"><span>Показывать строку на карточках (заставка, итоги, статистика)</span></label>
+    <textarea id="tkText" class="field" rows="3" maxlength="600" style="width:100%;padding:8px 10px;min-height:76px" placeholder="Каждая строка идет через точку. Например:&#10;Следующая игра в субботу в 19:00&#10;Спасибо партнеру клуба"></textarea>
+    <p class="note">В архиве «Табло без видео» лежит еще <code>ticker.png</code> и скрипт <code>make_ticker.bat / make_ticker.sh</code>: он делает бегущую строку <code>ticker_scroll.mov</code> с прозрачным фоном на всю длину видео.</p>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Расписание матчей</summary>
+  <section class="card" id="schedCard" aria-label="Расписание матчей">
+    
+    <p class="note" id="schedSoon" hidden></p>
+    <div class="sched-form">
+      <input class="field" id="scAt" type="datetime-local" aria-label="Дата и время">
+      <input class="field" id="scA" list="scTeams" maxlength="24" placeholder="Наша команда" autocomplete="off">
+      <input class="field" id="scB" list="scTeams" maxlength="24" placeholder="Соперник" autocomplete="off">
+      <input class="field" id="scNote" maxlength="60" placeholder="Место или заметка (по желанию)" autocomplete="off">
+      <datalist id="scTeams"></datalist>
+      <button class="btn" id="scAdd" type="button">Добавить в расписание</button>
+    </div>
+    <div class="arch" id="scList"></div>
+    <button class="btn" id="scIcsAll" type="button">Все игры в календарь (.ics)</button>
+    <details id="schPastBox" class="note" style="margin:6px 0">
+      <summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Прошедшие игры и явка</summary>
+      <div id="scPast" class="arch"></div>
+      <div id="scAtt"></div>
+    </details>
+    <p id="msgSched" role="status" aria-live="polite" style="min-height:20px;font-size:14px;font-weight:500"></p>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Статистика матча</summary>
+  <section class="card" id="statCard" aria-label="Статистика матча" hidden>
+    
+    <div class="error-actions"><button class="btn danger" id="statErrA" type="button">Ошибка команды 1</button><button class="btn danger" id="statErrB" type="button">Ошибка команды 2</button></div>
+    <p class="note" id="statErrInfo" aria-live="polite"></p>
+    <table class="error-breakdown" aria-label="Ошибки по видам"><thead><tr><th>Вид ошибки</th><th id="errorHeadA">Команда 1</th><th id="errorHeadB">Команда 2</th></tr></thead><tbody id="errorRows"></tbody></table>
+    <div id="errorExtra"></div><p class="note">Выберите команду, затем вид ошибки — очко начислится сопернику. Уже записанное очко можно уточнить в журнале. Эйс или результативный блок и ошибка — альтернативные причины одного очка; повторно его не отмечайте. Неотмеченные причины не считаются ошибками.</p>
+    <canvas id="statCv" style="width:100%;height:auto;border-radius:12px;display:block" role="img" aria-label="Статистика матча"></canvas>
+    <p class="note">Серии, отрывы, очки на своей подаче и в приеме, тайм-ауты, смены лидера. Картинку можно выложить в соцсети; в видео она сама появляется после итога матча.</p>
+    <button class="btn" id="statBtn" type="button">Скачать статистику (PNG)</button>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Аналитика сезона</summary>
+  <section class="card" id="anCard" aria-label="Аналитика сезона" hidden>
+    
+    <label for="anTeam" class="note">Команда</label>
+    <select id="anTeam" class="field" style="width:100%"></select>
+    <div id="anOut"></div>
+    <p class="note" id="anNote"></p>
+    <button class="btn" id="wkBtn" type="button">Скачать «Матчи недели» (PNG)</button>
+    <p class="note">Данные берутся из текущей игры и архива матчей; при подключенном облаке можно добавить все игры оттуда (кнопка в карточке «Облако игр»).</p>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Яркие моменты <span class="muted" id="momCount"></span></summary>
+  <section class="card" id="momCard" aria-label="Яркие моменты" hidden>
+    
+    <p class="note">Выбирайте события и границы фрагментов для нарезки. Время считается по видео с учетом сдвига. Настройки не меняют счет или основное табло.</p>
+    <details class="how" id="momSettings"><summary>Настроить яркие моменты</summary>
+      <div class="row" style="margin-top:10px"><label for="momMinRun">Минимальная серия (очков)</label><input id="momMinRun" class="field" type="number" min="2" max="50" step="1" style="width:90px"></div>
+      <div class="row"><label for="momTopN">Количество моментов в топе</label><input id="momTopN" class="field" type="number" min="1" max="100" step="1" style="width:90px"></div>
+      <p class="note">Для каждого типа: секунды до первого и после последнего события. У серии включаются все очки между ними.</p>
+      <div id="momTypeSettings"></div>
+      <div class="btns"><button type="button" class="btn" id="momApply">Применить настройки</button><button type="button" class="btn" id="momDefault">Вернуть исходные настройки</button></div>
+    </details>
+    <div class="btns" style="margin-top:10px"><button type="button" class="btn" id="momSelectAll">Включить все найденные</button><button type="button" class="btn" id="momSelectNone">Исключить все найденные</button><button type="button" class="btn" id="momResetEdits">Сбросить ручные правки</button></div>
+    <p class="note">Снимите галочку у ненужного момента; в «Редактировать» можно изменить название, начало и конец. Экспортируются только отмеченные. Настройки и правки сохраняются в этом браузере, отдельно от файла матча.</p>
+    <details class="how"><summary>Добавить свой момент</summary><div class="row" style="margin-top:10px"><label>Начало (с)<input id="momNewStart" class="field" type="number" min="0" step="0.1" style="width:100%"></label><label>Конец (с)<input id="momNewEnd" class="field" type="number" min="0" step="0.1" style="width:100%"></label></div><label>Название<input id="momNewLabel" class="field" type="text" maxlength="150" style="width:100%" placeholder="Красивый розыгрыш"></label><button class="btn" id="momAdd" type="button" style="margin-top:8px">Добавить момент</button></details>
+    <p id="momStatus" class="note" role="status" aria-live="polite"></p>
+    <div id="momList"></div>
+    <div class="btns">
+      <button class="btn" id="momCopy" type="button">Скопировать список</button>
+      <button class="btn" id="momCsv" type="button">Скачать список (CSV)</button>
+      <button class="btn" id="momEdl" type="button">Скачать метки для DaVinci (EDL)</button>
+      <button class="btn" id="momTop" type="button">Скопировать топ-5 моментов для ролика</button>
+    </div>
+    <p class="note">В DaVinci: правая кнопка по таймлайну в медиапуле, Timelines, Import, Timeline Markers from EDL. Если ваш таймлайн начинается не с 00:00:00:00 (часто с 01:00:00:00), метки лягут со сдвигом на этот час: сдвиньте их вручную.</p>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Карточка матча</summary>
+  <section class="card" id="mcCard" aria-label="Карточка матча" hidden>
+    
+    <canvas id="mcCv" style="width:100%;height:auto;border-radius:12px;display:block" role="img" aria-label="Карточка матча"></canvas>
+    <p class="note">Итог матча одной картинкой: счет по сетам, график хода матча с самой длинной серией, лучший игрок и главные факты. Для чата команды и соцсетей.</p>
+    <div class="row">
+      <button class="btn" id="mcBtnV" type="button">Скачать для телефона (1080×1350)</button>
+      <button class="btn" id="mcBtnH" type="button">Скачать широкую (1920×1080)</button>
+      <button class="btn" id="mcTxt" type="button">Скопировать текст для поста</button>
+      <button class="btn" id="rpBtn" type="button">Скопировать отчет тренеру</button>
+      <button class="btn" id="mvBtn" type="button" hidden>Скачать карточку лучшего игрока (1080×1350)</button>
+    </div>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Игроки матча</summary>
+  <section class="card" id="plCard" aria-label="Игроки матча" hidden>
+    
+    <canvas id="plCv" style="width:100%;height:auto;border-radius:12px;display:block" role="img" aria-label="Игроки матча"></canvas>
+    <p class="note">Данные приходят из простой страницы: в ней можно указать состав и после очка отметить, кто забил и как. MVP считается по очкам.</p>
+    <button class="btn" id="plBtn" type="button">Скачать игроков (PNG)</button>
+  </section>
+  </details>
+
+
+  <details class="card fold-section"><summary>Табло на видео</summary>
+  <section class="card">
+    
+    <div class="checker"><canvas id="board" role="img" aria-label="Табло с текущим счетом"></canvas></div>
+    <p class="note">Прозрачный фон. Такая картинка будет накладываться на видео и менять счет в нужные секунды.</p>
+  </section>
+  </details>
+
+
+  <details class="card" id="logBox">
+    <summary>Журнал очков <span class="muted" id="logCount"></span></summary>
+    <div class="log-scroll" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Время видео</th><th>Счет</th><th>Событие</th><th>Кто забил</th><th></th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </details>
+
+
+
+  <details class="card fold-section"><summary>Выгрузка для монтажа</summary>
   <section class="card" aria-label="Выгрузка для монтажа">
-    <h2>Выгрузка для монтажа</h2>
+    
     <div class="row">
       <label for="res">Видео снято в</label>
       <select id="res" class="field">
@@ -741,6 +804,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     <textarea id="fallback" readonly hidden aria-label="Текст для копирования"></textarea>
     <p class="note">В архиве: картинки табло с прозрачным фоном, субтитры SRT, таблица CSV и скрипт, который накладывает табло на видео через бесплатную программу ffmpeg.</p>
   </section>
+  </details>
+
 
   <details class="card" id="luBox">
     <summary>Расстановка и поворот</summary>
@@ -768,16 +833,20 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     <p class="note">Сет считается законченным, когда набрано нужное число очков с разницей в 2. Подсказка появится сама, а завершаете сет вы кнопкой.</p>
   </details>
 
+  <details class="card fold-section"><summary>Ссылка для помощника</summary>
   <section class="card" aria-label="Ссылка для того, кто считает">
-    <h2>Ссылка для помощника</h2>
+    
     <p class="note">Для тех, кто будет только считать счет. Они откроют простую страницу, в которой уже стоят выбранные выше команды. Им останется нажать «Начать» и считать. В конце они пришлют вам ссылку на трек игры.</p>
     <button class="btn" id="helperBtn" type="button">Скопировать ссылку для счета</button>
     <input id="helperLink" class="field" type="text" readonly hidden aria-label="Ссылка для помощника">
     <p id="msgHelper" role="status" aria-live="polite" style="min-height:20px;font-size:14px;font-weight:500"></p>
   </section>
+  </details>
 
+
+  <details class="card fold-section"><summary>Перенос на другое устройство</summary>
   <section class="card" aria-label="Перенос матча">
-    <h2>Перенос на другое устройство</h2>
+    
     <p class="note">Считаете на телефоне, а монтируете на компьютере? Сохраните матч в файл, отправьте его себе (почта, мессенджер, облако) и загрузите на компьютере.</p>
     <div class="btns">
       <button class="btn" id="saveMatchBtn" type="button">Сохранить матч в файл</button>
@@ -791,9 +860,12 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     </div>
     <p id="msgMatch" role="status" aria-live="polite" style="min-height:20px;font-size:14px;font-weight:500"></p>
   </section>
+  </details>
 
+
+  <details class="card fold-section"><summary>Склеить партии в один матч</summary>
   <section class="card" id="mergeSetsCard" aria-label="Объединение отдельных партий">
-    <h2>Склеить партии в один матч</h2>
+    
     <p class="note">Если первую партию считали отдельно, а вторую и третью — в новом матче, загрузите два файла <b>«Сохранить матч в файл»</b> по порядку. Приложение соберёт общий счёт по сетам и единую временную шкалу табло для монтажа. Исходные матчи не изменятся.</p>
     <div class="row" style="align-items:flex-start;gap:12px">
       <label style="flex:1 1 210px;min-width:170px">1. Первая партия<br><input id="mergeFile1" class="field" type="file" accept=".json,application/json" style="width:100%;max-width:100%"></label>
@@ -820,11 +892,16 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     <p id="mergeStatus" role="status" aria-live="polite" style="min-height:24px;font-size:14px;font-weight:500"></p>
     <p class="note">После объединения можно сделать <b>«Табло без видео»</b> или проект для DaVinci Resolve. В настройках монтажа укажите полную длительность общего видео.</p>
   </section>
+  </details>
 
+
+  <details class="card fold-section"><summary>Новый матч</summary>
   <section class="card">
     <button class="btn danger" id="newBtn" type="button">Новый матч</button>
     <p class="note">Текущий матч сохранится в архив. Счет и журнал начнутся с нуля, названия команд и настройки остаются.</p>
   </section>
+  </details>
+
 </main>
 
 <div class="bar">
@@ -834,12 +911,21 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   </div>
 </div>
 
+<dialog id="errorPicker" class="error-picker" aria-labelledby="errorPickerTitle"><h3 id="errorPickerTitle">Вид ошибки</h3><p class="note" id="errorPickerNote"></p><label for="errorPlayerInput">Игрок, допустивший ошибку (необязательно)</label><input class="field" id="errorPlayerInput" maxlength="32" list="errorPlayerList" placeholder="№7 или фамилия" style="width:100%;margin:8px 0"><datalist id="errorPlayerList"></datalist><div class="error-picker-grid" id="errorPickerButtons"></div><button class="btn" id="errorPickerCancel" type="button" style="width:100%">Отмена</button></dialog>
 <script src="vendor/jszip.min.js"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
+  var ERROR_TYPES = [['attack','Атака'],['serve','Подача'],['receive','Приём'],['block','Блок'],['defense','Защита'],['pass','Передача'],['net','Касание сетки'],['rotation','Расстановка / переход'],['other','Прочая ошибка'],['','Без уточнения']];
+  function errorType(v){return ERROR_TYPES.some(function(x){return x[0]===v;})?v:'';}
+  function errorLabel(v){return ERROR_TYPES.find(function(x){return x[0]===errorType(v);})[1];}
+  function errorCounts(){return ERROR_TYPES.map(function(x){return {key:x[0],label:x[1],n:[0,0]};});}
+  function countError(rows,team,type){rows.find(function(x){return x.key===errorType(type);}).n[team]++;}
+  function detailChoice(d){return d.how==='err'&&errorType(d.errType)?'err:'+d.errType:(d.how||'');}
+  function setHow(d,v){if(v.indexOf('err:')===0){d.how='err';d.errType=errorType(v.slice(4));}else{if(v)d.how=v;else delete d.how;delete d.errType;}if(d.how==='err')delete d.pl;else delete d.errPlayer;}
+  function detailLabel(d){return d.how==='err'?'Ошибка соперника · '+errorLabel(d.errType)+(d.errPlayer?' · '+d.errPlayer:''):({atk:'атака',blk:'блок',ace:'эйс'}[d.how]||'');}
   var KEY = 'volley-board-v1';
-  var DEF = {teams:[{name:'Команда 1'},{name:'Команда 2'}], cfg:{bestOf:5,setPts:25,decPts:15}, startedAt:null, events:[], offset:0, res:1, updatedAt:0, rs:{v:2,q:'1080',o:'h',fps:'59.94',len:10800,file:'match.mp4',dir:'C:\\Match',anim:true,animN:5,badges:true,fx:true,tension:true,momentum:true,timeoutStats:true,storyMotion:true,storyDelay:1,storySec:5,storyCooldown:45,smart:false,smartStats:true,smartHistory:true,smartPoints:true,smartFacts:true,b2:false,b2Prob:false,b2Chase:false,b2Sweep:false,b2Table:false,b2Design:false,b2Style:null,b2Standings:null,auto3:false,auto3Flags:null,plt:false,lnCard:true,rosCard:true,cta:false,ctaMin:3,ctaText:'',setCard:true,strip:'',intro:true,introSec:5,sum:true,sumSec:10,sub:''}};
+  var DEF = {teams:[{name:'Команда 1'},{name:'Команда 2'}], cfg:{bestOf:5,setPts:25,decPts:15}, startedAt:null, events:[], offset:0, res:1, updatedAt:0, rs:{v:2,uiDefaults:1,q:'1080',o:'h',fps:'59.94',len:10800,file:'match.mp4',dir:'C:\\Match',anim:false,animN:5,badges:true,fx:true,tension:true,momentum:true,timeoutStats:true,storyMotion:true,storyDelay:1,storySec:5,storyCooldown:45,smart:false,smartStats:true,smartHistory:true,smartPoints:true,smartFacts:true,b2:false,b2Prob:false,b2Chase:false,b2Sweep:false,b2Table:false,b2Design:false,b2Style:null,b2Standings:null,auto3:false,auto3Flags:null,errorStory:false,plt:true,lnCard:false,rosCard:true,cta:true,ctaMin:3,ctaText:'',setCard:true,strip:'',intro:true,introSec:5,sum:true,sumSec:10,sub:''}};
   var TEAM_COL = ['#2B4BA0','#F0407F'];
   var FONT = 'Oswald, "Arial Narrow", sans-serif';
   var LOGO_URI = 'data:image/png;base64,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';
@@ -865,6 +951,9 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
         if(typeof o.updatedAt==='number') d.updatedAt = o.updatedAt;
         if(o.rs && typeof o.rs==='object'){
           Object.assign(d.rs, o.rs);
+          // Apply the requested defaults once to an existing installation.
+          if(o.rs.uiDefaults!==1){['anim','lnCard','cta','plt'].forEach(function(k){d.rs[k]=DEF.rs[k];});d.rs.uiDefaults=1;}
+
           if(o.rs.v!==2){ if(o.rs.fps==='30') d.rs.fps='59.94'; if(!(o.rs.len>0)) d.rs.len=10800; d.rs.v=2; }
         }
       }
@@ -872,6 +961,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     return d;
   }
   var S = load();
+  try{var oldDefaults=JSON.parse(localStorage.getItem(KEY)||'null');if(oldDefaults&&(!oldDefaults.rs||oldDefaults.rs.uiDefaults!==1))localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+
   function save(){
     S.updatedAt = Date.now();
     try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
@@ -1207,6 +1298,14 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   }
 
   /* ---------- Расписание коротких плашек на временной шкале видео ---------- */
+  function errorStoryCards(all){
+    var cards=new Map(), rows=errorCounts(), last=null, corrected=false, no=1, pending=[];
+    function finish(){if(!corrected)pending.forEach(function(x){cards.set(x[0],x[1]);});pending=[];rows=errorCounts();last=null;corrected=false;}
+    all.forEach(function(f){var e=f.ev;if(!e)return;if(e.k==='g'){finish();no=1;return;}if(e.k==='e'){finish();no++;return;}if(e.k==='m'){corrected=true;last=null;return;}if(e.k==='p'){last=e;return;}if(e.k!=='d'){if(!['q','x','y'].includes(e.k))last=null;return;}
+      if(!last||last.team!==e.team||e.how!=='err')return;last=null;var type=errorType(e.errType);if(!type)return;var t=1-e.team;countError(rows,t,type);var count=rows.find(function(x){return x.key===type;}).n[t];if(count<5||(count-5)%3!==0)return;
+      var n=f.v.names||names();pending.push([e,{kind:'errorStory',payload:{auto3:{title:'ОШИБКИ КОМАНДЫ',lines:[n[t]+' · партия '+no,errorLabel(type)+': '+count+' ошибок','По отмеченным розыгрышам']} }}]);
+    });finish();return cards;
+  }
   function storyWindows(all){
     var r=S.rs||{}, delay=([0,1,2].indexOf(Number(r.storyDelay))>=0 ? Number(r.storyDelay) : 1)*1000;
     var duration=([3,5,7].indexOf(Number(r.storySec))>=0 ? Number(r.storySec) : 5)*1000;
@@ -1214,8 +1313,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     var lastEnd=-Infinity, lastTensionEnd=-Infinity, lastTimeoutEnd=-Infinity, lastSmartPointsEnd=-Infinity, lastMomentumAt=-Infinity, lastMomentumSet=0, previousStrong=null;
     var lastB2Prob=null, lastB2Set=0, b2Seen=new Set(), lastB2Important=-Infinity;
     var windows=[], smart=r.smart===true, factIndex=0, facts=smart && r.smartFacts!==false ? smartArchiveFacts(names()) : [];
-    var auto=auto3Active()?auto3Collect(all):null, autoSeen=new Set();
-    var events=all.filter(function(f){ return f.ev && (['p','t','m','e','g'].indexOf(f.ev.k)>=0 || auto&&f.ev.k==='d'&&auto.cards.has(f.ev)); });
+    var auto=auto3Active()?auto3Collect(all):null, autoSeen=new Set(), errorCards=r.errorStory===true?errorStoryCards(all):new Map();
+    var events=all.filter(function(f){ return f.ev && (['p','t','m','e','g'].indexOf(f.ev.k)>=0 || f.ev.k==='d'&&((auto&&auto.cards.has(f.ev))||errorCards.has(f.ev))); });
     events.forEach(function(f,idx){
       var e=f.ev, v=f.v, setNo=v.done.length+1, current=v.insights||{};
       if(setNo!==lastMomentumSet){ lastMomentumSet=setNo; lastMomentumAt=-Infinity; previousStrong=null; }
@@ -1239,6 +1338,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       if(e.k==='p' && current.b2Table && !b2Seen.has('t'+current.b2Table.key)) candidates.push({kind:'b2Table',payload:{b2Table:current.b2Table}});
       if(e.k==='p' && current.tension && Math.abs(v.cur[0]-v.cur[1])<=1)
         candidates.push({kind:'tension',payload:{tension:current.tension}});
+      if(errorCards.has(e))candidates.push(errorCards.get(e));
       if(auto){var ac=(e.k==='e'?auto.ends.get(e):auto.cards.get(e))||[]; ac.forEach(function(q){if(!q.key||!autoSeen.has(q.key))candidates.push(q);});}
       if(smart && current.smartStats && (e.k==='t' || (e.k==='p' && v.pts.length%10===5)))
         candidates.push({kind:'smartStats',payload:{smartStats:current.smartStats}});
@@ -1254,7 +1354,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       var candidate=candidates[0];
       var t0=f.t+delay;
       // Следующий розыгрыш, тайм-аут или граница сета убирает старую статистику.
-      var next=auto?events.slice(idx+1).find(function(q){return q.ev.k!=='d';}):events[idx+1], until=next ? Math.max(f.t,next.t-1) : Infinity;
+      var next=(auto||r.errorStory===true)?events.slice(idx+1).find(function(q){return q.ev.k!=='d';}):events[idx+1], until=next ? Math.max(f.t,next.t-1) : Infinity;
       var t1=Math.min(t0+duration,until);
       if(t1-t0<1200) return;
       if(auto && t0>=lastEnd+cooldown){var eligible=candidates.filter(function(q){return /^auto/.test(q.kind);}); if(eligible.length && !['timeout','smartPoints','b2Chase','b2Sweep'].includes(candidate.kind))candidate=eligible[0];}
@@ -1301,7 +1401,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   function liveStory(){
     var empty={insights:{},fx:null}, last=S.events[S.events.length-1];
     if(!last || !last.wall || Date.now()-last.wall<0 || Date.now()-last.wall>11000) return empty;
-    var key=[S.updatedAt,S.events.length,S.offset,S.startedAt,S.rs.storyMotion,S.rs.storyDelay,S.rs.storySec,S.rs.storyCooldown,S.rs.smart,S.rs.smartStats,S.rs.smartHistory,S.rs.smartPoints,S.rs.smartFacts,S.rs.b2,S.rs.b2Prob,S.rs.b2Chase,S.rs.b2Sweep,S.rs.b2Table,S.rs.auto3,JSON.stringify(S.rs.auto3Flags),ARCH&&ARCH.updatedAt].join('|');
+    var key=[S.updatedAt,S.events.length,S.offset,S.startedAt,S.rs.storyMotion,S.rs.errorStory,S.rs.storyDelay,S.rs.storySec,S.rs.storyCooldown,S.rs.smart,S.rs.smartStats,S.rs.smartHistory,S.rs.smartPoints,S.rs.smartFacts,S.rs.b2,S.rs.b2Prob,S.rs.b2Chase,S.rs.b2Sweep,S.rs.b2Table,S.rs.auto3,JSON.stringify(S.rs.auto3Flags),ARCH&&ARCH.updatedAt].join('|');
     if(key!==liveStoryCache.key){
       liveStoryCache.key=key;
       liveStoryCache.windows=storyWindows(buildFrames().all);
@@ -1350,6 +1450,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     if(e.k==='s') return 'Смена сторон';
     if(e.k==='t') return 'Тайм-аут: '+n[e.team];
     if(e.k==='q') return 'Спорный мяч';
+    if(e.k==='d'&&e.how==='err') return 'Ошибка: '+n[1-e.team]+' · '+errorLabel(e.errType)+(e.errPlayer?' · '+e.errPlayer:'');
     if(e.k==='d') return 'Кто забил: '+n[e.team]+(e.pl ? ', '+plLabel(e.pl) : '')+(e.how ? ', '+({atk:'атака',blk:'блок',ace:'эйс',err:'ошибка соперника'}[e.how]||'') : '');
     if(e.k==='y') return 'Конец тайм-аута';
     if(e.k==='l') return 'Расстановка: '+n[e.team];
@@ -1913,13 +2014,14 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   function computeStats(){
     var nm = names(), evs = S.events, g0 = -1;
     for(var i=evs.length-1;i>=0;i--){ if(evs[i].k==='g'){ g0 = i; nm = [String(evs[i].a||''), String(evs[i].b||'')]; break; } }
-    var st = blank(), cur = [], sets = [], T = {pts:[0,0], run:[0,0], lead:[0,0], hold:[0,0], holdN:[0,0], so:[0,0], soN:[0,0], tmo:[0,0]};
+    var st = blank(), cur = [], sets = [], T = {pts:[0,0], run:[0,0], lead:[0,0], hold:[0,0], holdN:[0,0], so:[0,0], soN:[0,0], tmo:[0,0], err:[0,0], errorKinds:errorCounts(), errorPlayers:[Object.create(null),Object.create(null)], marked:0};
     var flips = 0, ties = 0, comeback = {team:null, n:0}, gaps = [], w0 = null, w1 = null, rc = realClock(), disp = 0;
     function finish(endWall, live){
       if(!cur.length && !live) return;
-      var A = 0, B = 0, run = 0, rt = null, sign = 0, dMax = [0,0];
+      var A = 0, B = 0, run = 0, rt = null, sign = 0, dMax = [0,0], setErrors=errorCounts(), setErr=[0,0];
       cur.forEach(function(r){
         if(r.t===0) A++; else B++;
+        if(r.how){T.marked++;if(r.how==='err'){T.err[1-r.t]++;countError(T.errorKinds,1-r.t,r.errType);countError(setErrors,1-r.t,r.errType);setErr[1-r.t]++;if(r.errPlayer){var k=r.errPlayer.trim();if(k){var ep=T.errorPlayers[1-r.t];if(!ep[k])ep[k]=errorCounts();countError(ep[k],1-r.t,r.errType);}}}}
         if(rt===r.t) run++; else { rt = r.t; run = 1; }
         if(run>T.run[r.t]) T.run[r.t] = run;
         var d = A-B;
@@ -1936,7 +2038,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       T.pts[0] += A; T.pts[1] += B;
       var win = A>B ? 0 : (B>A ? 1 : -1);
       if(!live && win>=0){ var deficit = dMax[1-win]; if(deficit>comeback.n) comeback = {team:win, n:deficit}; }
-      sets.push({a:A, b:B, live:!!live, dur:cur.length ? rc(cur[0].w, endWall) : 0});
+      sets.push({a:A, b:B, errors:setErr,errorKinds:setErrors,live:!!live, dur:cur.length ? rc(cur[0].w, endWall) : 0});
     }
     for(var j=g0+1;j<evs.length;j++){
       var e = evs[j];
@@ -1945,6 +2047,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
         if(cur.length){ var gp = rc(cur[cur.length-1].w, e.wall); if(gp>0 && gp<240000) gaps.push(gp); }
         cur.push({t:e.team, srv:st.serve, w:e.wall});
       }
+      else if(e.k==='d'){var prev=cur[cur.length-1];if(prev&&prev.t===e.team){prev.how=e.how;prev.errType=e.errType;prev.errPlayer=e.errPlayer;}}
       else if(e.k==='m'){ for(var q=cur.length-1;q>=0;q--){ if(cur[q].t===e.team){ cur.splice(q,1); break; } } }
       else if(e.k==='t') T.tmo[e.team]++;
       else if(e.k==='q') disp++;
@@ -2294,9 +2397,26 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       rows.push(['ОЧКИ НА СВОЕЙ ПОДАЧЕ', pct(T.hold[0],T.holdN[0]), pct(T.hold[1],T.holdN[1]), pct(T.hold[0],T.holdN[0])+'%  ('+T.hold[0]+'/'+T.holdN[0]+')', pct(T.hold[1],T.holdN[1])+'%  ('+T.hold[1]+'/'+T.holdN[1]+')']);
       rows.push(['ОЧКИ В ПРИЕМЕ', pct(T.so[0],T.soN[0]), pct(T.so[1],T.soN[1]), pct(T.so[0],T.soN[0])+'%  ('+T.so[0]+'/'+T.soN[0]+')', pct(T.so[1],T.soN[1])+'%  ('+T.so[1]+'/'+T.soN[1]+')']);
     }
+    rows.push(['ОШИБКИ (ОТМЕЧЕННЫЕ)', T.err[0], T.err[1], String(T.err[0]), String(T.err[1])]);
+    if(T.err[0]+T.err[1]>0)rows.push(['ОЧКИ ЗА ОШИБКИ СОПЕРНИКА',pct(T.err[1],T.pts[0]),pct(T.err[0],T.pts[1]),T.pts[0]?pct(T.err[1],T.pts[0])+'%':'—',T.pts[1]?pct(T.err[0],T.pts[1])+'%':'—']);
     if(T.tmo[0]+T.tmo[1]>0) rows.push(['ТАЙМ-АУТЫ', T.tmo[0], T.tmo[1], String(T.tmo[0]), String(T.tmo[1])]);
     var ry = hy+62, rh = Math.min(76, (vh-ry-top-150)/rows.length), half = (cw-280)/2;
-    rows.forEach(function(r,i){
+    var typed = T.errorKinds && T.errorKinds.some(function(r){return r.key&&r.n[0]+r.n[1]>0;});
+    if(typed){
+      var col=(cw-24)/2, left=x0, right=x0+col+24, yStart=hy+47, rowH=31;
+      function miniTable(x, head, data){
+        rr(c,x,yStart,col,35+data.length*rowH,12);c.fillStyle='rgba(255,255,255,0.055)';c.fill();
+        c.fillStyle='#DDE6F8';c.font='600 16px '+FONT;ctext(c,head,x+col/2,yStart+17);[0,1].forEach(function(t){var label=n[t];c.fillStyle='#DDE6F8';fitText(c,label,600,13,8,col*.21);ctext(c,label,x+col*(t===0?.12:.88),yStart+17);});
+        data.forEach(function(r,i){var y=yStart+35+i*rowH+rowH/2;
+          if(i%2===0){c.fillStyle='rgba(255,255,255,0.035)';c.fillRect(x+6,y-rowH/2,col-12,rowH);}
+          c.fillStyle='#B8C5DB';fitText(c,r[0],500,15,11,col*.55);ctext(c,r[0],x+col/2,y);
+          [0,1].forEach(function(t){c.fillStyle='#FFFFFF';fitText(c,String(r[3+t]),600,19,12,col*.20);ctext(c,String(r[3+t]),x+col*(t===0?.12:.88),y);});
+        });
+      }
+      miniTable(left,'СТАТИСТИКА',rows);
+      miniTable(right,'ОШИБКИ ПО ВИДАМ',T.errorKinds.map(function(r){return [r.label.toUpperCase(),r.n[0],r.n[1],String(r.n[0]),String(r.n[1])];}));
+      ry=yStart+35+Math.max(rows.length,T.errorKinds.length)*rowH;rh=0;
+    }else rows.forEach(function(r,i){
       var y = ry+i*rh+rh/2, mx = Math.max(1, r[1], r[2]);
       c.font = '500 15px '+FONT; spc(c,2); c.fillStyle = '#9AA6C0'; ctext(c, r[0], cx, y); spc(c,0);
       [0,1].forEach(function(t){
@@ -2320,19 +2440,19 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       if(egp) facts.push('КОНЦОВКИ  '+n[0].slice(0,10)+' '+eg[0]+' : '+eg[1]+' '+n[1].slice(0,10));
       if(rn[0]+rn[1]>0) facts.push('СЕРИИ ОТ 3 ОЧКОВ  '+n[0].slice(0,10)+' '+rn[0]+' · '+n[1].slice(0,10)+' '+rn[1]);
     }
-    var fy = ry+rows.length*rh+30;
+    var fy = ry+rows.length*rh+(typed?22:30);
     c.font = '600 17px '+FONT; spc(c,1.5);
     var fw = facts.map(function(t){ return c.measureText(t).width+32; }), line = [], lines = [[]], cur = 0;
     facts.forEach(function(t,i){ if(cur+fw[i]>cw && lines[lines.length-1].length){ lines.push([]); cur = 0; } lines[lines.length-1].push(i); cur += fw[i]+12; });
     lines.forEach(function(ln, li){
-      var tot = ln.reduce(function(a,i){ return a+fw[i]; },0)+12*(ln.length-1), xx = cx-tot/2, yy = fy+li*46;
+      var tot = ln.reduce(function(a,i){ return a+fw[i]; },0)+12*(ln.length-1), xx = cx-tot/2, yy = fy+li*(typed?30:46);
       ln.forEach(function(i){
-        rr(c, xx, yy-18, fw[i], 36, 18); c.fillStyle = 'rgba(255,255,255,0.10)'; c.fill();
+        rr(c, xx, yy-(typed?13:18), fw[i], typed?26:36, typed?13:18); c.fillStyle = 'rgba(255,255,255,0.10)'; c.fill();
         c.fillStyle = '#E4EAFB'; ctext(c, facts[i], xx+fw[i]/2, yy); xx += fw[i]+12;
       });
     });
     spc(c,0);
-    var sy = fy+lines.length*46+14;
+    var sy = fy+lines.length*(typed?30:46)+(typed?0:14);
     if(d.sets.length>1){
       var stxt = d.sets.map(function(s,i){ return (i+1)+': '+s.a+':'+s.b; }).join('     ');
       c.font = '500 18px '+FONT; spc(c,1.5); c.fillStyle = '#9AA6C0'; ctext(c, 'СЕТЫ   '+stxt, cx, sy+8); spc(c,0);
@@ -3091,19 +3211,44 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   }
   function ctaKind(t){ return /лайк/i.test(t) ? 'like' : (/подпис|колокол/i.test(t) ? 'bell' : (/коммент|пиш|напиш/i.test(t) ? 'comment' : 'star')); }
   var CTA_DEF = ['Понравился матч? Поставь лайк','Кто MVP матча? Пиши в комментариях','Подпишись, чтобы не пропустить следующую игру'];
-  function ctaLines(){ var ls = String((S.rs && S.rs.ctaText) || '').split('\n').map(function(t){ return t.trim().slice(0,70); }).filter(Boolean); return ls.length ? ls : CTA_DEF; }
-  function drawCta(cv, cta, W, H){
-    var c = cv.getContext('2d'), sc = Math.min(W/1280, H/720); c.save(); c.scale(sc, sc);
-    var vw = W/sc, vh = H/sc, txt = cta.text, fs = 26;
-    c.font = '600 '+fs+'px '+FONT; spc(c,0.5); var tw = Math.min(c.measureText(txt).width, vw*0.6), pw = tw+44+68, ph = 64;
-    var land = W>=H, x = land ? vw-36-pw : (vw-pw)/2, y = land ? 36 : vh-110-ph;
-    c.save(); c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 18; c.shadowOffsetY = 6;
-    rr(c, x, y, pw, ph, 32); c.fillStyle = 'rgba(10,16,30,0.92)'; c.fill(); c.restore();
-    rr(c, x+0.75, y+0.75, pw-1.5, ph-1.5, 31); c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 1.5; c.stroke();
-    c.beginPath(); c.arc(x+36, y+ph/2, 24, 0, Math.PI*2); c.fillStyle = lgrad(c, 0, y+8, 0, y+ph-8, '#FFE27A', '#F2B91A'); c.fill();
-    ctaIcon(c, ctaKind(txt), x+36, y+ph/2);
-    c.fillStyle = '#FFFFFF'; fitText(c, txt, 600, fs, 14, tw); ctext(c, txt, x+68+(pw-68)/2-6, y+ph/2+1);
+  function ctaLines(){var ls=String((S.rs&&S.rs.ctaText)||'').split('\n').map(function(t){return t.trim();}).filter(Boolean);return ls.length?ls:CTA_DEF;}
+  function ctaLayout(c,txt,W,H){
+    var sc=Math.min(W/1280,H/720),vw=W/sc,vh=H/sc,land=W>=H;
+    var margin=36,maxW=Math.min(vw-2*margin,land?vw*.64:vw-2*margin),inner=maxW-92, maxH=vh-2*margin-84;
+    var fs=26, lines, lineH, ph;
+    function wrap(){
+      var out=[],line='';
+      String(txt).split(/\s+/).filter(Boolean).forEach(function(word){
+        var joined=line?line+' '+word:word;
+        if(c.measureText(joined).width<=inner){line=joined;return;}
+        if(line){out.push(line);line='';}
+        Array.from(word).forEach(function(ch){if(line&&c.measureText(line+ch).width>inner){out.push(line);line='';}line+=ch;});
+      });if(line)out.push(line);return out.length?out:[''];
+    }
+    do{c.font='600 '+fs+'px '+FONT;spc(c,0);lines=wrap();lineH=fs*1.35;ph=Math.max(64,lines.length*lineH+28);if(ph<=maxH||fs<=8)break;fs--; }while(true);
+    var tw=Math.max.apply(null,lines.map(function(l){return c.measureText(l).width;}));
+    var pw=Math.min(maxW,Math.max(150,tw+92)),x=land?vw-margin-pw:(vw-pw)/2,y=land?margin:vh-110-ph;
+    // If the custom board is in the same corner, put the request on the opposite vertical edge.
+    var bs=b2Style();if(bs&&((land&&bs.position[0]==='t')||(!land&&bs.position[0]==='b')))y=land?vh-70-ph:margin+80;
+    y=Math.max(margin,Math.min(vh-margin-ph,y));
+    return {sc:sc,vw:vw,vh:vh,x:x,y:y,pw:pw,ph:ph,fs:fs,lines:lines,lineH:lineH,inner:inner};
+  }
+  function drawCta(cv,cta,W,H){
+    var c=cv.getContext('2d');c.save();var a=ctaLayout(c,cta.text,W,H);c.scale(a.sc,a.sc);
+    var x=a.x,y=a.y,pw=a.pw,ph=a.ph;
+    c.save();c.shadowColor='rgba(0,0,0,0.45)';c.shadowBlur=18;c.shadowOffsetY=6;
+    rr(c,x,y,pw,ph,Math.min(32,ph/2));c.fillStyle='rgba(10,16,30,0.92)';c.fill();c.restore();
+    rr(c,x+.75,y+.75,pw-1.5,ph-1.5,Math.min(31,ph/2));c.strokeStyle='rgba(255,255,255,0.18)';c.lineWidth=1.5;c.stroke();
+    c.beginPath();c.arc(x+36,y+ph/2,24,0,Math.PI*2);c.fillStyle=lgrad(c,0,y+8,0,y+ph-8,'#FFE27A','#F2B91A');c.fill();
+    ctaIcon(c,ctaKind(cta.text),x+36,y+ph/2);
+    c.fillStyle='#FFFFFF';c.font='600 '+a.fs+'px '+FONT;spc(c,0);c.textAlign='center';c.textBaseline='middle';
+    a.lines.forEach(function(l,i){c.fillText(l,x+76+(pw-92)/2,y+ph/2+(i-(a.lines.length-1)/2)*a.lineH,pw-92);});
     c.restore();
+  }
+  function renderCtaPreview(){
+    var cv=$('ctaPreview');if(!cv)return;var ls=ctaLines(),sel=$('ctaPreviewSelect'),idx=Math.max(0,Math.min(ls.length-1,Number(sel.value)||0));
+    sel.textContent='';ls.forEach(function(t,i){var o=document.createElement('option');o.value=String(i);o.textContent=(i+1)+'. '+t;sel.appendChild(o);});sel.value=String(idx);
+    var W=S.rs.o==='v'?405:720,H=S.rs.o==='v'?720:405;cv.width=W;cv.height=H;drawFrame(cv,view(replay(S.events)),W,H,null);drawCta(cv,{text:ls[idx]},W,H);
   }
   function toBlob(cv){ return new Promise(function(res){ cv.toBlob(res,'image/png'); }); }
 
@@ -3160,7 +3305,14 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     renderStyleUi();
     renderAn();
     $('disN').textContent = String(S.events.filter(function(e){ return e.k==='q'; }).length);
-    var sd = computeStats(); $('statCard').hidden = !sd;
+    var sd = computeStats(); $('statCard').hidden = false;
+    $('statCv').hidden=!sd; $('statBtn').disabled=!sd;
+    var errs=sd?sd.T.err:[0,0];
+    $('statErrInfo').textContent='Отмеченные ошибки: '+n[0]+' — '+errs[0]+'; '+n[1]+' — '+errs[1]+'. Причина указана для '+(sd?sd.T.marked:0)+' из '+(sd?sd.T.pts[0]+sd.T.pts[1]:0)+' очков.';
+    $('errorHeadA').textContent=n[0];$('errorHeadB').textContent=n[1];
+    var erows=$('errorRows');erows.textContent='';(sd?sd.T.errorKinds:errorCounts()).concat([{label:'Всего',n:errs}]).forEach(function(r){var tr=document.createElement('tr');[r.label,r.n[0],r.n[1]].forEach(function(v,i){var td=document.createElement(i===0?'th':'td');if(i===0)td.scope='row';td.textContent=v;tr.appendChild(td);});erows.appendChild(tr);});
+    renderErrorExtra(sd,n);
+    ['errA','errB','statErrA','statErrB'].forEach(function(id,i){var t=i%2;$(id).textContent='Ошибка · '+n[t]+' ('+errs[t]+')';$(id).disabled=mo||so;});
     if(sd) drawStats($('statCv'), sd, 1280, 720);
     renderMoments();
     var mcd = computeMatchCard(); $('mcCard').hidden = !(mcd && mcd.flow.length && (mcd.over || mcd.flow.length>1 || mcd.T.pts[0]+mcd.T.pts[1]>=10));
@@ -3177,12 +3329,23 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     renderClock();
     renderSpeed();
     renderRs();
+    if($('ctaPreviewBox').open)renderCtaPreview();
+  }
+  function errorShare(num,den){return den?num+' / '+den+' ('+Math.round(num*100/den)+'%)':'—';}
+  function renderErrorExtra(sd,n){
+    var root=$('errorExtra'), opened=Array.from(root.querySelectorAll('details[open]')).map(function(x){return x.dataset.key;});root.textContent='';if(!sd)return;
+    function table(parent,headers,rows){var wrap=document.createElement('div');wrap.style.overflowX='auto';var tbl=document.createElement('table');tbl.className='error-breakdown';var head=tbl.createTHead().insertRow();headers.forEach(function(x){var th=document.createElement('th');th.textContent=x;head.appendChild(th);});var body=tbl.createTBody();rows.forEach(function(row){var tr=body.insertRow();row.forEach(function(x){tr.insertCell().textContent=x;});});wrap.appendChild(tbl);parent.appendChild(wrap);}
+    function section(key,title){var d=document.createElement('details');d.className='how';d.dataset.key=key;d.open=opened.includes(key);var h=document.createElement('summary');h.textContent=title;d.appendChild(h);root.appendChild(d);return d;}
+    table(root,['Очки за ошибки соперника',n[0],n[1]],[['Доля всех набранных очков',errorShare(sd.T.err[1],sd.T.pts[0]),errorShare(sd.T.err[0],sd.T.pts[1])]]);
+    var note=document.createElement('p');note.className='note';note.textContent='Только отмеченные ошибки; при неполной разметке доля может быть занижена.';root.appendChild(note);
+    sd.sets.forEach(function(q,i){var d=section('set'+i,'Партия '+(i+1)+' · '+q.a+':'+q.b+(q.live?' (текущая)':'')+' · ошибки '+q.errors.join(':'));table(d,['Вид ошибки',n[0],n[1]],q.errorKinds.map(function(r){return [r.label,r.n[0],r.n[1]];}).concat([['Всего',q.errors[0],q.errors[1]],['Очки за ошибки соперника',errorShare(q.errors[1],q.a),errorShare(q.errors[0],q.b)]]));});
+    var d=section('players','Ошибки игроков');[0,1].forEach(function(t){var rows=[], total=0;Object.keys(sd.T.errorPlayers[t]).sort().forEach(function(k){var kinds=sd.T.errorPlayers[t][k], count=kinds.reduce(function(a,r){return a+r.n[t];},0);total+=count;rows.push([k,count,kinds.filter(function(r){return r.n[t];}).map(function(r){return r.label+': '+r.n[t];}).join(' · ')]);});rows.push(['Игрок не указан',sd.T.err[t]-total,'—']);var h=document.createElement('h4');h.textContent=n[t];d.appendChild(h);table(d,['Игрок','Ошибки','Виды ошибок'],rows);});
   }
   function renderSpeed(){
     var cs = curSpeed();
     Array.prototype.forEach.call(document.querySelectorAll('#spdRow [data-sp]'), function(b){ b.setAttribute('aria-pressed', parseFloat(b.dataset.sp)===cs ? 'true' : 'false'); });
   }
-  var edOpen = -1, HOWL = [['atk','Атака'],['blk','Блок'],['ace','Эйс'],['err','Ошибка соперника']];
+  var edOpen = -1, HOWL = [['atk','Атака'],['blk','Блок'],['ace','Эйс']].concat(ERROR_TYPES.map(function(x){return [x[0]?'err:'+x[0]:'err','Ошибка соперника · '+x[1]];}));
   function edDetailIdx(i){
     var ev = S.events, t = ev[i].team;
     for(var j=i+1;j<ev.length;j++){ if(ev[j].k==='q') continue; if(ev[j].k==='d' && ev[j].team===t) return j; break; }
@@ -3190,8 +3353,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   }
   function edApply(i, field, val){
     var j = edDetailIdx(i), ev = S.events;
-    if(j<0){ if(!val) return; var d = {k:'d', team:ev[i].team, wall:ev[i].wall+1}; d[field] = val; ev.splice(i+1, 0, d); }
-    else { var x = ev[j]; if(val) x[field] = val; else delete x[field]; if(!x.pl && !x.how) ev.splice(j,1); }
+    if(j<0){ if(!val) return; var d = {k:'d', team:ev[i].team, wall:ev[i].wall+1}; if(field==='how')setHow(d,val);else d[field]=val; ev.splice(i+1, 0, d); }
+    else { var x = ev[j]; if(field==='how')setHow(x,val);else if(val) x[field] = val; else delete x[field]; if(!x.pl && !x.how) ev.splice(j,1); }
     save(); render();
   }
   function renderLog(){
@@ -3207,7 +3370,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
         var idx = fr.ev && fr.ev.k==='p' ? S.events.indexOf(fr.ev) : -1, tdw = document.createElement('td');
         if(idx>=0){
           var j = edDetailIdx(idx), dt = j>=0 ? S.events[j] : {}, bt = document.createElement('button');
-          bt.type = 'button'; bt.className = 'btn small'; bt.textContent = (dt.pl || dt.how) ? ((dt.pl ? plLabel(dt.pl) : '')+(dt.how ? ' · '+{atk:'атака',blk:'блок',ace:'эйс',err:'ошибка'}[dt.how] : '')) : 'указать';
+          bt.type = 'button'; bt.className = 'btn small'; bt.textContent = (dt.pl || dt.how) ? ((dt.pl&&dt.how!=='err' ? plLabel(dt.pl)+' · ' : '')+detailLabel(dt)) : 'указать';
           bt.setAttribute('aria-label','Кто забил: изменить'); bt.addEventListener('click', function(){ edOpen = (edOpen===idx ? -1 : idx); renderLog(); });
           tdw.appendChild(bt);
         }
@@ -3230,14 +3393,14 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
           var wrap = document.createElement('div'); wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0';
           var sh = document.createElement('select'); sh.className = 'field'; sh.setAttribute('aria-label','Тип очка');
           [['','— тип —']].concat(HOWL).forEach(function(h){ var o = document.createElement('option'); o.value = h[0]; o.textContent = h[1]; sh.appendChild(o); });
-          sh.value = dt2.how || ''; sh.addEventListener('change', function(){ edApply(idx, 'how', sh.value); });
+          sh.value = detailChoice(dt2); sh.addEventListener('change', function(){ edApply(idx, 'how', sh.value); });
           var sp = document.createElement('select'); sp.className = 'field'; sp.setAttribute('aria-label','Игрок');
           var o0 = document.createElement('option'); o0.value = ''; o0.textContent = R.length ? '— игрок —' : '— игроки не указаны —'; sp.appendChild(o0);
           R.forEach(function(x){ var o = document.createElement('option'); o.value = x; o.textContent = x; sp.appendChild(o); });
           if(dt2.pl && R.indexOf(dt2.pl)<0){ var o1 = document.createElement('option'); o1.value = dt2.pl; o1.textContent = dt2.pl; sp.appendChild(o1); }
-          sp.value = dt2.pl || ''; sp.addEventListener('change', function(){ edApply(idx, 'pl', sp.value); });
+          sp.disabled=dt2.how==='err';sp.value = dt2.how==='err'?'':(dt2.pl || ''); sp.addEventListener('change', function(){ edApply(idx, 'pl', sp.value); });
           var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn small'; ok.textContent = 'Готово'; ok.addEventListener('click', function(){ edOpen = -1; renderLog(); });
-          wrap.appendChild(sh); wrap.appendChild(sp); wrap.appendChild(ok); td2.appendChild(wrap); tr2.appendChild(td2); body.appendChild(tr2);
+          wrap.appendChild(sh); if(dt2.how==='err'){var ep=document.createElement('input');ep.className='field';ep.maxLength=32;ep.placeholder='Игрок, допустивший ошибку';ep.setAttribute('aria-label','Игрок команды '+nmz[1-t]+' (ошибка)');ep.value=dt2.errPlayer||'';ep.addEventListener('change',function(){edApply(idx,'errPlayer',ep.value.trim());});wrap.appendChild(ep);}else wrap.appendChild(sp); wrap.appendChild(ok); td2.appendChild(wrap); tr2.appendChild(td2); body.appendChild(tr2);
         }
       })(f[i]);
     }
@@ -3269,6 +3432,20 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     if(isMatchOver(st)) return;
     push({k:'p', team:team});
   }
+  function addTeamError(team,type,player){
+    var st=replay(S.events);if(isMatchOver(st)||isSetOver(st))return;
+    var wall=Date.now(), winner=1-team;
+    S.events.push({k:'p',team:winner,wall:wall},{k:'d',team:winner,wall:wall,how:'err',errType:errorType(type),errPlayer:String(player||'').trim().slice(0,32)});
+    save();render();buzz();
+  }
+  function openErrorPicker(team){
+    var d=$('errorPicker'),n=names(),box=$('errorPickerButtons');
+    $('errorPickerTitle').textContent='Ошибка · '+n[team];$('errorPickerNote').textContent='Очко получит '+n[1-team];box.textContent='';$('errorPlayerInput').value='';var list=$('errorPlayerList');list.textContent='';var roster=stOf(n[team]);(roster?rosLabels(roster.ros):[]).forEach(function(x){var o=document.createElement('option');o.value=x;list.appendChild(o);});
+    ERROR_TYPES.forEach(function(x){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=x[1];b.dataset.errorType=x[0];b.addEventListener('click',function(){d.close();addTeamError(team,x[0],$('errorPlayerInput').value);});box.appendChild(b);});
+    d.showModal();
+  }
+  $('errorPickerCancel').addEventListener('click',function(){$('errorPicker').close();});
+  ['errA','errB','statErrA','statErrB'].forEach(function(id,i){$(id).addEventListener('click',function(){openErrorPicker(i%2);});});
   $('tileA').addEventListener('click', function(){ addPoint(0); });
   $('tileB').addEventListener('click', function(){ addPoint(1); });
   $('disBtn').addEventListener('click', function(){ push({k:'q'}); });
@@ -3357,6 +3534,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   $('undoBtn').addEventListener('click', function(){
     if(S.events.length){
       var last = S.events.pop();
+      var prior=S.events[S.events.length-1];
+      if(last.k==='d'&&last.how==='err'&&prior&&prior.k==='p'&&prior.team===last.team&&prior.wall===last.wall)S.events.pop();
       if(last.k==='g'){ S.teams = [{name:String(last.pa||'')},{name:String(last.pb||'')}]; $('nameA').value = S.teams[0].name; $('nameB').value = S.teams[1].name; lastScores = [0,0]; }
       save(); render(); buzz();
     }
@@ -3973,6 +4152,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     $('rsAnimN').value = String(r.animN||5);
     b2RenderInputs(act);
     $('auto3On').checked=auto3Active();$('auto3Options').hidden=!auto3Active();AUTO3_IDS.forEach(function(n){$('auto3F'+n).checked=auto3Flags(r.auto3Flags)[n];});
+    $('rsErrorStory').checked=r.errorStory===true;
     $('rsSmart').checked=r.smart===true;
     $('rsSmartOptions').hidden=r.smart!==true;
     [['rsSmartStats','smartStats'],['rsSmartHistory','smartHistory'],['rsSmartPoints','smartPoints'],['rsSmartFacts','smartFacts']].forEach(function(p){$(p[0]).checked=r[p[1]]!==false;});
@@ -4053,6 +4233,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     b2ProjectionPreview();
     if(b2Enabled('b2Design')){var sz=rsSize(), ratio=sz[0]/sz[1], w=ratio>=1?640:360,h=Math.round(w/ratio);var v=view(replay(S.events));v.insights={};v.badges=[];drawFrame($('b2Preview'),v,w,h,null);}
   }
+  $('rsErrorStory').addEventListener('change',function(e){S.rs.errorStory=e.target.checked;save();render();});
   $('auto3On').addEventListener('change',function(e){S.rs.auto3=e.target.checked;save();render();});
   AUTO3_IDS.forEach(function(n){$('auto3F'+n).addEventListener('change',function(e){S.rs.auto3Flags=auto3Flags(S.rs.auto3Flags);S.rs.auto3Flags[n]=e.target.checked;save();render();});});
   $('auto3All').addEventListener('click',function(){S.rs.auto3Flags=auto3Flags(null);save();render();});
@@ -4082,7 +4263,9 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     $(p[0]).addEventListener('change', function(e){ S.rs[p[1]] = e.target.checked; save(); render(); });
   });
   $('rsCtaMin').addEventListener('change', function(e){ var v = parseInt(e.target.value,10); S.rs.ctaMin = isFinite(v) ? Math.max(1, Math.min(30, v)) : 3; save(); render(); });
-  $('rsCtaText').addEventListener('input', function(e){ S.rs.ctaText = String(e.target.value).slice(0,400); save(); });
+  $('rsCtaText').addEventListener('input', function(e){ S.rs.ctaText = String(e.target.value).slice(0,400); save(); if($('ctaPreviewBox').open)renderCtaPreview(); });
+  $('ctaPreviewSelect').addEventListener('change',renderCtaPreview);
+  $('ctaPreviewBox').addEventListener('toggle',function(){if(this.open)renderCtaPreview();});
   $('rsStrip').addEventListener('input', function(e){ S.rs.strip = String(e.target.value).slice(0,80); save(); render(); });
   $('rsSetCardSec').addEventListener('change', function(e){ var v = parseInt(e.target.value,10); S.rs.setCardSec = isFinite(v) ? Math.max(2, Math.min(15, v)) : 4; save(); render(); });
   $('rsSub').addEventListener('input', function(e){ S.rs.sub = String(e.target.value).slice(0,80); save(); });
@@ -4624,7 +4807,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       if(e.k==='e' || e.k==='s') out.push({k:e.k, wall:e.wall});
       else if(e.k==='t' && tm) out.push({k:'t', team:e.team, wall:e.wall});
       else if(e.k==='q') out.push({k:'q', wall:e.wall});
-      else if(e.k==='d' && tm && (typeof e.pl==='string' || ['atk','blk','ace','err'].indexOf(e.how)>=0)){ var dd = {k:'d', team:e.team, wall:e.wall}; if(typeof e.pl==='string' && e.pl.trim()) dd.pl = e.pl.trim().slice(0,16); if(['atk','blk','ace','err'].indexOf(e.how)>=0) dd.how = e.how; out.push(dd); }
+      else if(e.k==='d' && tm && (typeof e.pl==='string' || ['atk','blk','ace','err'].indexOf(e.how)>=0)){ var dd = {k:'d', team:e.team, wall:e.wall}; if(typeof e.pl==='string' && e.pl.trim()) dd.pl = e.pl.trim().slice(0,16); if(['atk','blk','ace','err'].indexOf(e.how)>=0) dd.how = e.how; if(dd.how==='err'){if(errorType(e.errType))dd.errType=errorType(e.errType);if(typeof e.errPlayer==='string'&&e.errPlayer.trim())dd.errPlayer=e.errPlayer.trim().slice(0,32);} out.push(dd); }
       else if(e.k==='x' && typeof e.sp==='number' && e.sp>=0 && e.sp<=8) out.push({k:'x', sp:e.sp, wall:e.wall});
       else if(e.k==='g' && typeof e.a==='string' && typeof e.b==='string') out.push({k:'g', a:e.a.slice(0,24), b:e.b.slice(0,24), pa:String(e.pa||'').slice(0,24), pb:String(e.pb||'').slice(0,24), wall:e.wall});
       else if((e.k==='p' || e.k==='v' || e.k==='m') && tm) out.push({k:e.k, team:e.team, wall:e.wall});
@@ -4633,7 +4816,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     });
     return out;
   }
-  function b2ImportSettings(q){q=q||{};var out={};['b2','b2Prob','b2Chase','b2Sweep','b2Table','b2Design'].forEach(function(k){out[k]=q[k]===true;});out.auto3=q.auto3===true;out.auto3Flags=auto3Flags(q.auto3Flags);out.b2Style=b2CleanStyle(q.b2Style);out.b2Standings=b2CleanTable(q.b2Standings);return out;}
+  function b2ImportSettings(q){q=q||{};var out={};['b2','b2Prob','b2Chase','b2Sweep','b2Table','b2Design'].forEach(function(k){out[k]=q[k]===true;});out.errorStory=q.errorStory===true;out.auto3=q.auto3===true;out.auto3Flags=auto3Flags(q.auto3Flags);out.b2Style=b2CleanStyle(q.b2Style);out.b2Standings=b2CleanTable(q.b2Standings);return out;}
   function cleanFileMatch(o){
     if(!o || o.app!=='volleyball-scoreboard' || !Array.isArray(o.events) || !Array.isArray(o.teams) || o.teams.length!==2) return null;
     var c = o.cfg || {};
@@ -4704,7 +4887,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       var e = {k:k, wall:wall}; if(k==='p' || k==='m' || k==='v' || k==='r' || k==='l' || k==='t' || k==='d') e.team = x[1]===1 ? 1 : 0;
       if(k==='r') e.d = x[3]===-1 ? -1 : 1;
       if(k==='l'){ if(!Array.isArray(x[3])) return; e.lu = x[3].map(String); }
-      if(k==='d'){ var xd = Array.isArray(x[3]) ? x[3] : []; var pl0 = String(xd[0]||'').trim().slice(0,16), hw = String(xd[1]||''); if(pl0) e.pl = pl0; if(['atk','blk','ace','err'].indexOf(hw)>=0) e.how = hw; if(!e.pl && !e.how) return; }
+      if(k==='d'){ var xd = Array.isArray(x[3]) ? x[3] : []; var pl0 = String(xd[0]||'').trim().slice(0,16), hw = String(xd[1]||''); if(pl0) e.pl = pl0; if(['atk','blk','ace','err'].indexOf(hw)>=0) e.how = hw; if(e.how==='err'){if(errorType(xd[2]))e.errType=errorType(xd[2]);if(typeof xd[3]==='string'&&xd[3].trim())e.errPlayer=xd[3].trim().slice(0,32);} if(!e.pl && !e.how) return; }
       ev.push(e);
     });
     return {app:'volleyball-scoreboard', v:1, teams:[{name:String(o.t[0])},{name:String(o.t[1])}], cfg:{bestOf:c[0], setPts:c[1], decPts:c[2]}, startedAt:o.s, events:ev, offset:0, res:1};
@@ -4739,7 +4922,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       if(e.k==='e' || e.k==='s') out.push({k:e.k, wall:e.wall});
       else if(e.k==='t' && tm) out.push({k:'t', team:e.team, wall:e.wall});
       else if(e.k==='q') out.push({k:'q', wall:e.wall});
-      else if(e.k==='d' && tm && (typeof e.pl==='string' || ['atk','blk','ace','err'].indexOf(e.how)>=0)){ var dd = {k:'d', team:e.team, wall:e.wall}; if(typeof e.pl==='string' && e.pl.trim()) dd.pl = e.pl.trim().slice(0,16); if(['atk','blk','ace','err'].indexOf(e.how)>=0) dd.how = e.how; out.push(dd); }
+      else if(e.k==='d' && tm && (typeof e.pl==='string' || ['atk','blk','ace','err'].indexOf(e.how)>=0)){ var dd = {k:'d', team:e.team, wall:e.wall}; if(typeof e.pl==='string' && e.pl.trim()) dd.pl = e.pl.trim().slice(0,16); if(['atk','blk','ace','err'].indexOf(e.how)>=0) dd.how = e.how; if(dd.how==='err'){if(errorType(e.errType))dd.errType=errorType(e.errType);if(typeof e.errPlayer==='string'&&e.errPlayer.trim())dd.errPlayer=e.errPlayer.trim().slice(0,32);} out.push(dd); }
       else if(e.k==='x' && typeof e.sp==='number' && e.sp>=0 && e.sp<=8) out.push({k:'x', sp:e.sp, wall:e.wall});
       else if(e.k==='g' && typeof e.a==='string' && typeof e.b==='string') out.push({k:'g', a:e.a.slice(0,24), b:e.b.slice(0,24), pa:String(e.pa||'').slice(0,24), pb:String(e.pb||'').slice(0,24), wall:e.wall});
       else if((e.k==='p' || e.k==='v' || e.k==='m') && tm) out.push({k:e.k, team:e.team, wall:e.wall});
@@ -4757,14 +4940,14 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     S.offset = clampInt(r.offset,-600,600,0);
     S.res = (r.res===0.667 || r.res===1 || r.res===2) ? r.res : 1;
     var q = r.rs || {};
-    S.rs = {v:2, q:QUAL[q.q] ? q.q : DEF.rs.q, o:q.o==='v' ? 'v' : 'h', fps:FPS[q.fps] ? q.fps : DEF.rs.fps,
+    S.rs = {v:2, uiDefaults:1, q:QUAL[q.q] ? q.q : DEF.rs.q, o:q.o==='v' ? 'v' : 'h', fps:FPS[q.fps] ? q.fps : DEF.rs.fps,
             len:(typeof q.len==='number' && q.len>=0 && q.len<=36000) ? q.len : 0,
             file:String(q.file || DEF.rs.file).slice(0,200), dir:String(q.dir || DEF.rs.dir).slice(0,300),
-            anim:q.anim!==false, animN:[3,5,8].indexOf(q.animN)>=0 ? q.animN : 5, badges:q.badges!==false, intro:q.intro!==false, introSec:clampInt(q.introSec,2,15,5), sum:q.sum!==false, sumSec:clampInt(q.sumSec,3,30,10), sub:String(q.sub||'').slice(0,80)};
+            anim:q.anim===true, animN:[3,5,8].indexOf(q.animN)>=0 ? q.animN : 5, badges:q.badges!==false, intro:q.intro!==false, introSec:clampInt(q.introSec,2,15,5), sum:q.sum!==false, sumSec:clampInt(q.sumSec,3,30,10), sub:String(q.sub||'').slice(0,80)};
     // При импорте/объединении сохраняем новые и ранее добавленные настройки зрительских плашек.
     ['tension','momentum','timeoutStats','storyMotion','smartStats','smartHistory','smartPoints','smartFacts'].forEach(function(k){S.rs[k]=q[k]!==false;});
-    ['fx','lnCard','rosCard','setCard'].forEach(function(k){S.rs[k]=q[k]!==false;});['plt','cta'].forEach(function(k){S.rs[k]=q[k]===true;});S.rs.ctaMin=clampInt(q.ctaMin,1,30,3);S.rs.setCardSec=clampInt(q.setCardSec,2,15,4);S.rs.ctaText=String(q.ctaText||'').slice(0,400);S.rs.strip=String(q.strip||'').slice(0,80);
-    S.rs.smart=q.smart===true;
+    ['fx','rosCard','setCard','plt','cta'].forEach(function(k){S.rs[k]=q[k]!==false;});S.rs.lnCard=q.lnCard===true;S.rs.ctaMin=clampInt(q.ctaMin,1,30,3);S.rs.setCardSec=clampInt(q.setCardSec,2,15,4);S.rs.ctaText=String(q.ctaText||'').slice(0,400);S.rs.strip=String(q.strip||'').slice(0,80);
+    S.rs.smart=q.smart===true;S.rs.errorStory=q.errorStory===true;
     ['b2','b2Prob','b2Chase','b2Sweep','b2Table','b2Design'].forEach(function(k){S.rs[k]=q[k]===true;});S.rs.auto3=q.auto3===true;S.rs.auto3Flags=auto3Flags(q.auto3Flags);S.rs.b2Style=b2CleanStyle(q.b2Style);S.rs.b2Standings=b2CleanTable(q.b2Standings);
     [['storyDelay',[0,1,2],1],['storySec',[3,5,7],5],['storyCooldown',[20,45,75],45]].forEach(function(z){S.rs[z[0]]=z[1].indexOf(Number(q[z[0]]))>=0?Number(q[z[0]]):z[2];});
     save();
@@ -5097,6 +5280,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   })();
   clShow();
 
+  ['jumpScore','jumpClock'].forEach(function(id,i){$(id).addEventListener('click',function(){var d=$(i?'clockMenu':'scoreMenu');d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'});});});
   render();
   ready().then(render);
   // Перерисовываем только саму доску в первые секунды после нового события.
