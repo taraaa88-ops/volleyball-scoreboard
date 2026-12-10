@@ -178,6 +178,10 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
   <section class="view" id="vGame" hidden aria-label="Счет">
     <div class="status" id="status"></div>
     <div class="status" id="cloudSt" hidden style="font-size:13px"></div>
+    <div id="firstPointBox" hidden style="margin:6px 0;text-align:center">
+      <button class="btn" id="firstPointConfirm" type="button" style="width:100%;min-height:44px;background:#0C2F68;color:#fff;border:1px solid #7996c9">Подтвердить первое очко</button>
+      <small style="display:block;margin-top:4px">Метка для монтажа · счёт не изменяется</small>
+    </div>
     <div class="tiles" id="tiles">
       <div class="side a">
         <div class="nm" id="nmA"></div>
@@ -387,7 +391,9 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
   function mergeStyleRost(n, t){ try{ var st = JSON.parse(localStorage.getItem('tablo-style-v1') || 'null') || {}; if(!st.teams || typeof st.teams!=='object') st.teams = {}; var k = String(n).trim().toLowerCase(); if(!st.teams[k]) st.teams[k] = {}; st.teams[k].ros = t.slice(0,420); localStorage.setItem('tablo-style-v1', JSON.stringify(st)); }catch(e){} }
   function loadRost(n){ try{ return String(localStorage.getItem(rostKey(n))||''); }catch(e){ return ''; } }
   function saveRost(n, t){ try{ localStorage.setItem(rostKey(n), t); }catch(e){} }
-  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} cloudSchedule(); }
+  function save(){
+    var fp=firstPointEvent(S.events);S.events.forEach(function(e){if(e!==fp && e.firstPointConfirmedAt!==undefined)delete e.firstPointConfirmedAt;});
+ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} cloudSchedule(); }
   /* ---------- облако игр (если в ссылке есть cl) ---------- */
   var CLK = 'tablo-simple-cloud', CL = null, clT = null, clBusy = false, clDirty = false;
   function clUnB64(t){ t = String(t).replace(/-/g,'+').replace(/_/g,'/'); while(t.length%4) t += '='; return decodeURIComponent(escape(atob(t))); }
@@ -545,8 +551,33 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     $('serveHint').hidden = !(st.serve===null && !matchOver(st));
   }
   buildMini();
+  // A confirmation annotates the first point, not a second scoring event.
+  function firstPointEvent(events){
+    var first=null;
+    for(var i=0;i<events.length;i++){
+      var e=events[i];
+      if(e.k==='g'||e.k==='e') break;
+      if(e.k==='p'){if(first)break;first=e;}
+      if(e.k==='m' && first) return null;
+    }
+    return first;
+  }
+  function firstPointStamp(e){return e && typeof e.firstPointConfirmedAt==='number' && Number.isFinite(e.firstPointConfirmedAt) && e.firstPointConfirmedAt>0;}
+  function renderFirstPoint(st){
+    var e=firstPointEvent(S.events), b=$('firstPointConfirm'), box=$('firstPointBox');
+    var eligible=!!e && st.done.length===0 && st.cur[0]+st.cur[1]===1 && S.events.filter(function(x){return x.k==='p';}).length===1;
+    box.hidden=!eligible;
+    b.disabled=!eligible || !!firstPointStamp(e);
+    b.textContent=firstPointStamp(e)?'✓ Первое очко подтверждено':'Подтвердить первое очко';
+  }
+  $('firstPointConfirm').addEventListener('click',function(){
+    var e=firstPointEvent(S.events), st=replay(S.events);
+    if(!e || firstPointStamp(e) || st.done.length!==0 || st.cur[0]+st.cur[1]!==1 || S.events.filter(function(x){return x.k==='p';}).length!==1)return;
+    e.firstPointConfirmedAt=Date.now();save();render();buzz();
+  });
   function render(){
     var st = replay(S.events), n = S.teams;
+    renderFirstPoint(st);
     renderMini(st, n);
     renderWho(st);
     $('disN').textContent = String(S.events.filter(function(e){ return e.k==='q'; }).length);
@@ -704,7 +735,7 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     var prev = S.startedAt, e = [];
     S.events.forEach(function(x){
       var t = (x.k==='p'||x.k==='m'||x.k==='v'||x.k==='r'||x.k==='l'||x.k==='t'||x.k==='d') ? x.team : 0, row = [x.k, t, x.wall-prev];
-      if(x.k==='r') row.push(x.d>0 ? 1 : -1); else if(x.k==='l') row.push(x.lu.slice()); else if(x.k==='d') row.push([x.pl||'', x.how||'', x.errType||'',x.errPlayer||'']);
+      if(x.k==='p' && firstPointStamp(x)) row.push(x.firstPointConfirmedAt); else if(x.k==='r') row.push(x.d>0 ? 1 : -1); else if(x.k==='l') row.push(x.lu.slice()); else if(x.k==='d') row.push([x.pl||'', x.how||'', x.errType||'',x.errPlayer||'']);
       e.push(row); prev = x.wall;
     });
     var json = JSON.stringify({t:S.teams, c:[S.bo,25,15], s:S.startedAt, e:e});
@@ -718,7 +749,7 @@ textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:1
     return new URL('./', location.href).href + '#m=' + pre + '.' + b64u(bytes);
   }
   function matchFile(){
-    var evs = S.events.map(function(x){ var o = {k:x.k, wall:x.wall}; if(x.k==='p'||x.k==='m'||x.k==='v'||x.k==='r'||x.k==='l'||x.k==='t'||x.k==='d') o.team = x.team; if(x.k==='d'){ if(x.pl) o.pl = x.pl; if(x.how) o.how = x.how; if(x.how==='err'){if(errorType(x.errType))o.errType=errorType(x.errType);if(x.errPlayer)o.errPlayer=String(x.errPlayer).trim().slice(0,32);} } if(x.k==='r') o.d = x.d>0 ? 1 : -1; if(x.k==='l') o.lu = x.lu.slice(); return o; });
+    var evs = S.events.map(function(x){ var o = {k:x.k, wall:x.wall}; if(x.k==='p' && firstPointStamp(x))o.firstPointConfirmedAt=x.firstPointConfirmedAt; if(x.k==='p'||x.k==='m'||x.k==='v'||x.k==='r'||x.k==='l'||x.k==='t'||x.k==='d') o.team = x.team; if(x.k==='d'){ if(x.pl) o.pl = x.pl; if(x.how) o.how = x.how; if(x.how==='err'){if(errorType(x.errType))o.errType=errorType(x.errType);if(x.errPlayer)o.errPlayer=String(x.errPlayer).trim().slice(0,32);} } if(x.k==='r') o.d = x.d>0 ? 1 : -1; if(x.k==='l') o.lu = x.lu.slice(); return o; });
     return {app:'volleyball-scoreboard', v:1, teams:S.teams.map(function(n){ return {name:n}; }), cfg:{bestOf:S.bo, setPts:25, decPts:15}, startedAt:S.startedAt, events:evs, offset:0, res:1};
   }
   function safe(n){ return String(n).toLowerCase().replace(/[^0-9a-zа-яё]+/g,'_').replace(/^_+|_+$/g,'').slice(0,18) || 'x'; }

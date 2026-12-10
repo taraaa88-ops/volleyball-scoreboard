@@ -502,6 +502,10 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
         <div class="nl" id="listB" role="listbox"></div>
       </div>
     </div>
+    <div id="firstPointBox" hidden style="margin:6px 0;text-align:center">
+      <button class="btn" id="firstPointConfirm" type="button" style="width:100%;min-height:44px;background:#0C2F68;color:#fff;border:1px solid #7996c9">Подтвердить первое очко</button>
+      <small style="display:block;margin-top:4px">Метка для монтажа · счёт не изменяется</small>
+    </div>
     <div class="tiles">
       <button class="tile a" id="tileA" type="button"><span class="num" id="scoreA">0</span><span class="plus">+1 ОЧКО</span></button>
       <button class="tile b" id="tileB" type="button"><span class="num" id="scoreB">0</span><span class="plus">+1 ОЧКО</span></button>
@@ -964,6 +968,8 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
   try{var oldDefaults=JSON.parse(localStorage.getItem(KEY)||'null');if(oldDefaults&&(!oldDefaults.rs||oldDefaults.rs.uiDefaults!==1))localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 
   function save(){
+    var fp=firstPointEvent(S.events);S.events.forEach(function(e){if(e!==fp && e.firstPointConfirmedAt!==undefined)delete e.firstPointConfirmedAt;});
+
     S.updatedAt = Date.now();
     try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
     schedulePush();
@@ -3259,8 +3265,33 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     setTimeout(function(){ el.classList.remove('bump'); }, 130);
   }
   function auto3LiveAnim(){if(!auto3On(59))return null;var i=S.events.length-1;while(i>=0&&['d','q'].includes(S.events[i].k))i--;var e=S.events[i];if(!e||e.k!=='p')return null;var elapsed=Date.now()-e.wall;if(elapsed<0||elapsed>=450)return null;return {anim:Math.min(7,Math.floor(elapsed/65)+1),team:e.team,n:7};}
+  // A confirmation annotates the first point, not a second scoring event.
+  function firstPointEvent(events){
+    var first=null;
+    for(var i=0;i<events.length;i++){
+      var e=events[i];
+      if(e.k==='g'||e.k==='e') break;
+      if(e.k==='p'){if(first)break;first=e;}
+      if(e.k==='m' && first) return null;
+    }
+    return first;
+  }
+  function firstPointStamp(e){return e && typeof e.firstPointConfirmedAt==='number' && Number.isFinite(e.firstPointConfirmedAt) && e.firstPointConfirmedAt>0;}
+  function renderFirstPoint(st){
+    var e=firstPointEvent(S.events), b=$('firstPointConfirm'), box=$('firstPointBox');
+    var eligible=!!e && st.done.length===0 && st.cur[0]+st.cur[1]===1 && S.events.filter(function(x){return x.k==='p';}).length===1;
+    box.hidden=!eligible;
+    b.disabled=!eligible || !!firstPointStamp(e);
+    b.textContent=firstPointStamp(e)?'✓ Первое очко подтверждено':'Подтвердить первое очко';
+  }
+  $('firstPointConfirm').addEventListener('click',function(){
+    var e=firstPointEvent(S.events), st=replay(S.events);
+    if(!e || firstPointStamp(e) || st.done.length!==0 || st.cur[0]+st.cur[1]!==1 || S.events.filter(function(x){return x.k==='p';}).length!==1)return;
+    e.firstPointConfirmedAt=Date.now();save();render();buzz();
+  });
   function render(){
     var st = replay(S.events), n = names();
+    renderFirstPoint(st);
     $('scoreA').textContent = st.cur[0];
     $('scoreB').textContent = st.cur[1];
     if(st.cur[0]!==lastScores[0]) bump('scoreA');
@@ -4810,7 +4841,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       else if(e.k==='d' && tm && (typeof e.pl==='string' || ['atk','blk','ace','err'].indexOf(e.how)>=0)){ var dd = {k:'d', team:e.team, wall:e.wall}; if(typeof e.pl==='string' && e.pl.trim()) dd.pl = e.pl.trim().slice(0,16); if(['atk','blk','ace','err'].indexOf(e.how)>=0) dd.how = e.how; if(dd.how==='err'){if(errorType(e.errType))dd.errType=errorType(e.errType);if(typeof e.errPlayer==='string'&&e.errPlayer.trim())dd.errPlayer=e.errPlayer.trim().slice(0,32);} out.push(dd); }
       else if(e.k==='x' && typeof e.sp==='number' && e.sp>=0 && e.sp<=8) out.push({k:'x', sp:e.sp, wall:e.wall});
       else if(e.k==='g' && typeof e.a==='string' && typeof e.b==='string') out.push({k:'g', a:e.a.slice(0,24), b:e.b.slice(0,24), pa:String(e.pa||'').slice(0,24), pb:String(e.pb||'').slice(0,24), wall:e.wall});
-      else if((e.k==='p' || e.k==='v' || e.k==='m') && tm) out.push({k:e.k, team:e.team, wall:e.wall});
+      else if((e.k==='p' || e.k==='v' || e.k==='m') && tm){var pe={k:e.k, team:e.team, wall:e.wall};if(e.k==='p' && firstPointStamp(e))pe.firstPointConfirmedAt=e.firstPointConfirmedAt;out.push(pe);}
       else if(e.k==='r' && tm && (e.d===1 || e.d===-1)) out.push({k:'r', team:e.team, d:e.d, wall:e.wall});
       else if(e.k==='l' && tm && Array.isArray(e.lu) && e.lu.length===6 && e.lu.every(function(r){ return ROLES.indexOf(r)>=0; })) out.push({k:'l', team:e.team, lu:e.lu.slice(), wall:e.wall});
     });
@@ -4885,6 +4916,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       wall += Number(x[2]) || 0;
       var k = x[0]; if(['p','m','e','s','v','r','l','t','d','q'].indexOf(k)<0) return;
       var e = {k:k, wall:wall}; if(k==='p' || k==='m' || k==='v' || k==='r' || k==='l' || k==='t' || k==='d') e.team = x[1]===1 ? 1 : 0;
+      if(k==='p' && typeof x[3]==='number' && Number.isFinite(x[3]) && x[3]>0)e.firstPointConfirmedAt=x[3];
       if(k==='r') e.d = x[3]===-1 ? -1 : 1;
       if(k==='l'){ if(!Array.isArray(x[3])) return; e.lu = x[3].map(String); }
       if(k==='d'){ var xd = Array.isArray(x[3]) ? x[3] : []; var pl0 = String(xd[0]||'').trim().slice(0,16), hw = String(xd[1]||''); if(pl0) e.pl = pl0; if(['atk','blk','ace','err'].indexOf(hw)>=0) e.how = hw; if(e.how==='err'){if(errorType(xd[2]))e.errType=errorType(xd[2]);if(typeof xd[3]==='string'&&xd[3].trim())e.errPlayer=xd[3].trim().slice(0,32);} if(!e.pl && !e.how) return; }
@@ -4925,7 +4957,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
       else if(e.k==='d' && tm && (typeof e.pl==='string' || ['atk','blk','ace','err'].indexOf(e.how)>=0)){ var dd = {k:'d', team:e.team, wall:e.wall}; if(typeof e.pl==='string' && e.pl.trim()) dd.pl = e.pl.trim().slice(0,16); if(['atk','blk','ace','err'].indexOf(e.how)>=0) dd.how = e.how; if(dd.how==='err'){if(errorType(e.errType))dd.errType=errorType(e.errType);if(typeof e.errPlayer==='string'&&e.errPlayer.trim())dd.errPlayer=e.errPlayer.trim().slice(0,32);} out.push(dd); }
       else if(e.k==='x' && typeof e.sp==='number' && e.sp>=0 && e.sp<=8) out.push({k:'x', sp:e.sp, wall:e.wall});
       else if(e.k==='g' && typeof e.a==='string' && typeof e.b==='string') out.push({k:'g', a:e.a.slice(0,24), b:e.b.slice(0,24), pa:String(e.pa||'').slice(0,24), pb:String(e.pb||'').slice(0,24), wall:e.wall});
-      else if((e.k==='p' || e.k==='v' || e.k==='m') && tm) out.push({k:e.k, team:e.team, wall:e.wall});
+      else if((e.k==='p' || e.k==='v' || e.k==='m') && tm){var pe={k:e.k, team:e.team, wall:e.wall};if(e.k==='p' && firstPointStamp(e))pe.firstPointConfirmedAt=e.firstPointConfirmedAt;out.push(pe);}
       else if(e.k==='r' && tm && (e.d===1 || e.d===-1)) out.push({k:'r', team:e.team, d:e.d, wall:e.wall});
       else if(e.k==='l' && tm && Array.isArray(e.lu) && e.lu.length===6 && e.lu.every(function(r){ return ROLES.indexOf(r)>=0; })) out.push({k:'l', team:e.team, lu:e.lu.slice(), wall:e.wall});
     });
@@ -5094,7 +5126,7 @@ code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border
     var anchor=a.startedAt!==null ? a.startedAt : Date.now();
     var combined=pa.events.map(function(e){var x=Object.assign({},e);x.wall+=anchor;return x;});
     if(hasCurrent) combined.push({k:'e',wall:anchor+Math.round(pa.duration)+1});
-    pb.events.forEach(function(e){var x=Object.assign({},e);x.wall=anchor+start2+e.wall;combined.push(x);});
+    pb.events.forEach(function(e){var x=Object.assign({},e);delete x.firstPointConfirmedAt;x.wall=anchor+start2+e.wall;combined.push(x);});
     if(combined.length>5000) throw new Error('Слишком много событий: максимум 5000.');
     var opts=JSON.parse(JSON.stringify(a.rs||DEF.rs));
     opts.len=Math.max(Number(opts.len)||0,Math.ceil((start2+pb.duration+15000)/1000));
